@@ -36,6 +36,19 @@ export const authenticate = async (
         role: "super_admin" | "admin";
       };
 
+      if (decoded.id === 0) {
+        if (!process.env.SUPER_ADMIN_EMAIL || decoded.email !== process.env.SUPER_ADMIN_EMAIL) {
+          return res.status(401).json({ success: false, message: "Invalid or expired token" });
+        }
+        req.user = {
+          id: 0,
+          email: process.env.SUPER_ADMIN_EMAIL,
+          role: "super_admin",
+          canApproveDownloads: true,
+        };
+        return next();
+      }
+
       const admin = await db.query.registeredAdmins.findFirst({
         where: eq(registeredAdmins.id, decoded.id),
       });

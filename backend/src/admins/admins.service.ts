@@ -17,6 +17,9 @@ const logActivity = async (
   }
 };
 
+const identifierFor = (superAdminId: number) =>
+  superAdminId === 0 ? "env-super-admin" : superAdminId.toString();
+
 export const listAdminsService = async () => {
   const registered = await db.query.registeredAdmins.findMany();
   const allInvites = await db.query.admins.findMany();
@@ -44,6 +47,10 @@ export const inviteAdminService = async (
   inviterId: number,
   ipAddress: string
 ) => {
+  if (process.env.SUPER_ADMIN_EMAIL && email === process.env.SUPER_ADMIN_EMAIL) {
+    throw new Error("The Super Admin email is reserved and cannot be invited.");
+  }
+
   const existingRegistered = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.email, email),
   });
@@ -58,7 +65,6 @@ export const inviteAdminService = async (
     throw new Error("This email has already been invited.");
   }
 
-  // Enforce max_admin_limit (registered + pending invites)
   const limitSetting = await db.query.setting.findFirst({
     where: eq(setting.settingKey, "max_admin_limit"),
   });
@@ -75,7 +81,7 @@ export const inviteAdminService = async (
 
   const [invite] = await db
     .insert(admins)
-    .values({ email, addedBy: inviterId })
+    .values({ email, addedBy: inviterId === 0 ? null : inviterId })
     .returning();
 
   const registerLink = `${process.env.ADMIN_FRONTEND_URL}/register`;
@@ -97,7 +103,7 @@ export const inviteAdminService = async (
 
   await logActivity(
     "super_admin",
-    inviterId.toString(),
+    identifierFor(inviterId),
     "INVITE_ADMIN",
     `Invited new admin: ${email}`,
     ipAddress
@@ -128,7 +134,7 @@ export const toggleAdminPermissionService = async (
 
   await logActivity(
     "super_admin",
-    superAdminId.toString(),
+    identifierFor(superAdminId),
     canApproveDownloads ? "GRANT_DOWNLOAD_APPROVAL" : "REVOKE_DOWNLOAD_APPROVAL",
     `${canApproveDownloads ? "Granted" : "Revoked"} download approval permission for ${admin.email}`,
     ipAddress
@@ -159,7 +165,7 @@ export const toggleAdminActiveService = async (
 
   await logActivity(
     "super_admin",
-    superAdminId.toString(),
+    identifierFor(superAdminId),
     isActive ? "ACTIVATE_ADMIN" : "DEACTIVATE_ADMIN",
     `${isActive ? "Activated" : "Deactivated"} admin: ${admin.email}`,
     ipAddress
@@ -185,7 +191,7 @@ export const deleteAdminService = async (
 
   await logActivity(
     "super_admin",
-    superAdminId.toString(),
+    identifierFor(superAdminId),
     "DELETE_ADMIN",
     `Deleted admin: ${admin.email}`,
     ipAddress
@@ -208,7 +214,7 @@ export const deleteInviteService = async (
 
   await logActivity(
     "super_admin",
-    superAdminId.toString(),
+    identifierFor(superAdminId),
     "DELETE_INVITE",
     `Deleted pending invite: ${invite.email}`,
     ipAddress

@@ -72,6 +72,36 @@ export const registerService = async (data: {
 };
 
 export const loginService = async (email: string, password: string, ipAddress: string) => {
+  if (
+    process.env.SUPER_ADMIN_EMAIL &&
+    process.env.SUPER_ADMIN_PASSWORD &&
+    email === process.env.SUPER_ADMIN_EMAIL &&
+    password === process.env.SUPER_ADMIN_PASSWORD
+  ) {
+    const token = jwt.sign(
+      { id: 0, email, role: "super_admin" },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN as any }
+    );
+
+    await logActivity("super_admin", email, "LOGIN", "Super Admin logged in via environment credentials", ipAddress);
+
+    return {
+      token,
+      user: {
+        id: 0,
+        email,
+        firstName: process.env.SUPER_ADMIN_FIRST_NAME || "Super",
+        middleName: process.env.SUPER_ADMIN_MIDDLE_NAME || null,
+        lastName: process.env.SUPER_ADMIN_LAST_NAME || "Admin",
+        phoneNumber: process.env.SUPER_ADMIN_PHONE_NUMBER || "",
+        role: "super_admin" as const,
+        canApproveDownloads: true,
+        isActive: true,
+      },
+    };
+  }
+
   const admin = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.email, email),
   });
@@ -109,6 +139,10 @@ export const loginService = async (email: string, password: string, ipAddress: s
 };
 
 export const forgotPasswordService = async (email: string) => {
+  if (process.env.SUPER_ADMIN_EMAIL && email === process.env.SUPER_ADMIN_EMAIL) {
+    throw new Error("The Super Admin account is managed by environment configuration and cannot reset its password.");
+  }
+
   const admin = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.email, email),
   });
@@ -134,6 +168,10 @@ export const forgotPasswordService = async (email: string) => {
 };
 
 export const verifyResetCodeService = async (email: string, code: string) => {
+  if (process.env.SUPER_ADMIN_EMAIL && email === process.env.SUPER_ADMIN_EMAIL) {
+    throw new Error("The Super Admin account is managed by environment configuration and cannot reset its password.");
+  }
+
   const admin = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.email, email),
   });
@@ -148,6 +186,10 @@ export const verifyResetCodeService = async (email: string, code: string) => {
 };
 
 export const resetPasswordService = async (email: string, newPassword: string) => {
+  if (process.env.SUPER_ADMIN_EMAIL && email === process.env.SUPER_ADMIN_EMAIL) {
+    throw new Error("The Super Admin account is managed by environment configuration and cannot reset its password.");
+  }
+
   const admin = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.email, email),
   });
@@ -170,6 +212,21 @@ export const resetPasswordService = async (email: string, newPassword: string) =
 };
 
 export const getMeService = async (id: number) => {
+  if (id === 0) {
+    return {
+      id: 0,
+      email: process.env.SUPER_ADMIN_EMAIL!,
+      firstName: process.env.SUPER_ADMIN_FIRST_NAME || "Super",
+      middleName: process.env.SUPER_ADMIN_MIDDLE_NAME || null,
+      lastName: process.env.SUPER_ADMIN_LAST_NAME || "Admin",
+      phoneNumber: process.env.SUPER_ADMIN_PHONE_NUMBER || "",
+      role: "super_admin" as const,
+      canApproveDownloads: true,
+      isActive: true,
+      lastLogin: null,
+    };
+  }
+
   const admin = await db.query.registeredAdmins.findFirst({
     where: eq(registeredAdmins.id, id),
   });
