@@ -9,10 +9,7 @@ import {
 
 const heroSkillsRouter = Router();
 
-// Public Route
 heroSkillsRouter.get("/", getAllHeroSkillsController);
-
-// Protected Routes (Admin & Super Admin)
 heroSkillsRouter.post("/", authenticate, authorize("super_admin", "admin"), createHeroSkillController);
 heroSkillsRouter.put("/:id", authenticate, authorize("super_admin", "admin"), updateHeroSkillController);
 heroSkillsRouter.delete("/:id", authenticate, authorize("super_admin", "admin"), deleteHeroSkillController);

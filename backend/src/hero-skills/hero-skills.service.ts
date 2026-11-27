@@ -3,18 +3,13 @@ import { heroSkills, activityLogs } from "../Drizzle/schema.js";
 import { eq, asc } from "drizzle-orm";
 
 export const getAllHeroSkillsService = async () => {
-  const skills = await db.query.heroSkills.findMany({
+  return db.query.heroSkills.findMany({
     orderBy: asc(heroSkills.displayOrder),
   });
-  return skills;
 };
 
 export const createHeroSkillService = async (
-  data: {
-    title: string;
-    displayOrder?: number;
-    isActive?: boolean;
-  },
+  data: { title: string; displayOrder?: number; isActive?: boolean },
   adminId: number,
   ipAddress: string
 ) => {
@@ -40,11 +35,7 @@ export const createHeroSkillService = async (
 
 export const updateHeroSkillService = async (
   id: number,
-  data: {
-    title?: string;
-    displayOrder?: number;
-    isActive?: boolean;
-  },
+  data: { title?: string; displayOrder?: number; isActive?: boolean },
   adminId: number,
   ipAddress: string
 ) => {
@@ -52,16 +43,16 @@ export const updateHeroSkillService = async (
     where: eq(heroSkills.id, id),
   });
 
-  if (!existingSkill) {
-    throw new Error("Hero skill not found");
-  }
+  if (!existingSkill) throw new Error("Skill not found");
+
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.title !== undefined) updates.title = data.title;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+  if (data.isActive !== undefined) updates.isActive = data.isActive;
 
   const [updatedSkill] = await db
     .update(heroSkills)
-    .set({
-      ...data,
-      updatedAt: new Date(),
-    })
+    .set(updates)
     .where(eq(heroSkills.id, id))
     .returning();
 
@@ -81,9 +72,7 @@ export const deleteHeroSkillService = async (id: number, adminId: number, ipAddr
     where: eq(heroSkills.id, id),
   });
 
-  if (!existingSkill) {
-    throw new Error("Hero skill not found");
-  }
+  if (!existingSkill) throw new Error("Skill not found");
 
   await db.delete(heroSkills).where(eq(heroSkills.id, id));
 
@@ -94,4 +83,6 @@ export const deleteHeroSkillService = async (id: number, adminId: number, ipAddr
     actionDetails: `Deleted hero skill: ${existingSkill.title}`,
     ipAddress,
   });
+
+  return { deleted: true, title: existingSkill.title };
 };
