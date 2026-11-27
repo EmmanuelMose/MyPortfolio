@@ -13,8 +13,23 @@ const experienceRouter = Router();
 experienceRouter.get("/", getAllExperienceController);
 experienceRouter.get("/:id", getExperienceByIdController);
 
-experienceRouter.post("/", authenticate, authorize("super_admin", "admin"), createExperienceController);
-experienceRouter.put("/:id", authenticate, authorize("super_admin", "admin"), updateExperienceController);
-experienceRouter.delete("/:id", authenticate, authorize("super_admin", "admin"), deleteExperienceController);
+experienceRouter.post(
+  "/",
+  authenticate,
+  authorize("super_admin", "admin"),
+  createExperienceController
+);
+experienceRouter.put(
+  "/:id",
+  authenticate,
+  authorize("super_admin", "admin"),
+  updateExperienceController
+);
+experienceRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("super_admin", "admin"),
+  deleteExperienceController
+);
 
 export default experienceRouter;

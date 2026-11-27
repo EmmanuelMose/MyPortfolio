@@ -3,7 +3,7 @@ import { experience, activityLogs } from "../Drizzle/schema.js";
 import { eq, asc } from "drizzle-orm";
 
 export const getAllExperienceService = async () => {
-  return await db.query.experience.findMany({
+  return db.query.experience.findMany({
     orderBy: asc(experience.displayOrder),
   });
 };
@@ -70,9 +70,17 @@ export const updateExperienceService = async (
 
   if (!existingExp) throw new Error("Experience record not found");
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.companyName !== undefined) updates.companyName = data.companyName;
+  if (data.roleTitle !== undefined) updates.roleTitle = data.roleTitle;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.startDate !== undefined) updates.startDate = data.startDate;
+  if (data.endDate !== undefined) updates.endDate = data.endDate;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updatedExp] = await db
     .update(experience)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(experience.id, id))
     .returning();
 
@@ -103,4 +111,6 @@ export const deleteExperienceService = async (id: number, adminId: number, ipAdd
     actionDetails: `Deleted experience: ${existingExp.companyName} - ${existingExp.roleTitle}`,
     ipAddress,
   });
+
+  return { deleted: true, companyName: existingExp.companyName };
 };

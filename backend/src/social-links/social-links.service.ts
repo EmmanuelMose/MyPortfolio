@@ -4,10 +4,9 @@ import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllSocialLinksService = async () => {
-  const links = await db.query.socialLinks.findMany({
+  return db.query.socialLinks.findMany({
     orderBy: asc(socialLinks.displayOrder),
   });
-  return links;
 };
 
 export const createSocialLinkService = async (
@@ -62,21 +61,35 @@ export const updateSocialLinkService = async (
     where: eq(socialLinks.id, id),
   });
 
-  if (!existingLink) {
-    throw new Error("Social link not found");
+  if (!existingLink) throw new Error("Social link not found");
+
+  if (
+    data.platformIconCloudinaryUrl &&
+    existingLink.platformIconCloudinaryUrl &&
+    data.platformIconCloudinaryUrl !== existingLink.platformIconCloudinaryUrl
+  ) {
+    const publicId = extractPublicId(existingLink.platformIconCloudinaryUrl);
+    if (publicId) {
+      try {
+        await deleteFromCloudinary(publicId);
+      } catch (err) {
+        console.error("Failed to delete old icon:", err);
+      }
+    }
   }
 
-  if (data.platformIconCloudinaryUrl && existingLink.platformIconCloudinaryUrl && data.platformIconCloudinaryUrl !== existingLink.platformIconCloudinaryUrl) {
-    const publicId = extractPublicId(existingLink.platformIconCloudinaryUrl);
-    if (publicId) await deleteFromCloudinary(publicId);
-  }
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.platformName !== undefined) updates.platformName = data.platformName;
+  if (data.url !== undefined) updates.url = data.url;
+  if (data.platformIconCloudinaryUrl !== undefined)
+    updates.platformIconCloudinaryUrl = data.platformIconCloudinaryUrl;
+  if (data.platformIconUrl !== undefined) updates.platformIconUrl = data.platformIconUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+  if (data.isActive !== undefined) updates.isActive = data.isActive;
 
   const [updatedLink] = await db
     .update(socialLinks)
-    .set({
-      ...data,
-      updatedAt: new Date(),
-    })
+    .set(updates)
     .where(eq(socialLinks.id, id))
     .returning();
 
@@ -91,18 +104,26 @@ export const updateSocialLinkService = async (
   return updatedLink;
 };
 
-export const deleteSocialLinkService = async (id: number, adminId: number, ipAddress: string) => {
+export const deleteSocialLinkService = async (
+  id: number,
+  adminId: number,
+  ipAddress: string
+) => {
   const existingLink = await db.query.socialLinks.findFirst({
     where: eq(socialLinks.id, id),
   });
 
-  if (!existingLink) {
-    throw new Error("Social link not found");
-  }
+  if (!existingLink) throw new Error("Social link not found");
 
   if (existingLink.platformIconCloudinaryUrl) {
     const publicId = extractPublicId(existingLink.platformIconCloudinaryUrl);
-    if (publicId) await deleteFromCloudinary(publicId);
+    if (publicId) {
+      try {
+        await deleteFromCloudinary(publicId);
+      } catch (err) {
+        console.error("Failed to delete icon:", err);
+      }
+    }
   }
 
   await db.delete(socialLinks).where(eq(socialLinks.id, id));
@@ -114,4 +135,6 @@ export const deleteSocialLinkService = async (id: number, adminId: number, ipAdd
     actionDetails: `Deleted social link: ${existingLink.platformName}`,
     ipAddress,
   });
+
+  return { deleted: true, platformName: existingLink.platformName };
 };
