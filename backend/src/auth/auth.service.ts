@@ -163,8 +163,6 @@ export const verifyAccountService = async (email: string, code: string) => {
     .set({ isCodeVerified: true, resetCode: null, resetCodeExpiresAt: null })
     .where(eq(registeredAdmins.id, admin.id));
 
-  await db.delete(admins).where(eq(admins.email, normalizedEmail));
-
   const loginLink = `${process.env.ADMIN_FRONTEND_URL}/login`;
 
   const html = emailShell(
