@@ -8,11 +8,12 @@ export const sendEmail = async (
 ): Promise<boolean> => {
   try {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+      console.error(" EMAIL_USER / EMAIL_PASSWORD not configured");
       if (process.env.NODE_ENV === "development") {
-        console.log("Email credentials not configured, continuing in development mode");
+        console.log(`[DEV] Email to ${email}: ${subject}`);
         return true;
       }
-      throw new Error("Email credentials not configured");
+      throw new Error("Email service is not configured. Please contact support.");
     }
 
     const transporter = nodemailer.createTransport({
@@ -25,27 +26,22 @@ export const sendEmail = async (
       },
     });
 
-    const mailOptions = {
-      from: `"My Portfolio" <${process.env.EMAIL_USER}>`,
+    const info = await transporter.sendMail({
+      from: `"Emmanuel Guru Portfolio" <${process.env.EMAIL_USER}>`,
       to: email,
       subject,
       text: message,
       html: html || message,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
+    });
 
     if (!info.accepted || info.accepted.length === 0) {
-      throw new Error("Email not accepted by SMTP server");
+      throw new Error("SMTP server rejected the email recipient");
     }
 
+    console.log(` Email sent to ${email}: ${subject}`);
     return true;
   } catch (error: any) {
-    console.error("Email send failed:", error.message);
-    if (process.env.NODE_ENV === "development") {
-      console.log("Continuing in development mode");
-      return true;
-    }
-    throw new Error("Failed to send email: " + error.message);
+    console.error(` Failed to send email to ${email}:`, error.message);
+    throw new Error(`Failed to send email: ${error.message}`);
   }
 };

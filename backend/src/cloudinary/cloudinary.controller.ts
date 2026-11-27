@@ -15,6 +15,11 @@ export const uploadFileController = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, message: "No file provided" });
     }
 
+    const maxBytes = 50 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      return res.status(400).json({ success: false, message: "File exceeds the 50MB limit" });
+    }
+
     const folderPath = folder || "myportfolio";
     const resourceType = type || "auto";
 
@@ -32,7 +37,6 @@ export const uploadFileController = async (req: AuthRequest, res: Response) => {
       message: "File uploaded successfully",
     });
   } catch (error: any) {
-    console.error("Upload error:", error);
     res.status(400).json({
       success: false,
       message: error.message || "Failed to upload file",
@@ -56,7 +60,6 @@ export const deleteFileController = async (req: AuthRequest, res: Response) => {
       message: "File deleted successfully",
     });
   } catch (error: any) {
-    console.error("Delete error:", error);
     res.status(400).json({
       success: false,
       message: error.message || "Failed to delete file",
@@ -80,7 +83,6 @@ export const deleteMultipleFilesController = async (req: AuthRequest, res: Respo
       message: "Files deleted successfully",
     });
   } catch (error: any) {
-    console.error("Delete multiple error:", error);
     res.status(400).json({
       success: false,
       message: error.message || "Failed to delete files",

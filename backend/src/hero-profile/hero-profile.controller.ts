@@ -13,7 +13,7 @@ export const getHeroProfileController = async (req: Request, res: Response) => {
     const profile = await getHeroProfileService();
     res.json({ success: true, data: profile });
   } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
+    res.status(404).json({ success: false, message: error.message || "Hero profile not found" });
   }
 };
 
@@ -22,7 +22,18 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
     const { fullName, greeting, bio, cvUploadUrl, profileImageUrl } = req.body;
 
     if (!fullName || !greeting || !bio) {
-      return res.status(400).json({ success: false, message: "fullName, greeting, and bio are required" });
+      return res.status(400).json({
+        success: false,
+        message: "fullName, greeting, and bio are required",
+      });
+    }
+
+    if (fullName.trim().length < 2) {
+      return res.status(400).json({ success: false, message: "Full name is too short" });
+    }
+
+    if (bio.trim().length < 20) {
+      return res.status(400).json({ success: false, message: "Bio should be at least 20 characters" });
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
@@ -31,12 +42,18 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
 
     if (files && files["cvFile"] && files["cvFile"][0]) {
       const cvFile = files["cvFile"][0];
+      if (cvFile.mimetype !== "application/pdf") {
+        return res.status(400).json({ success: false, message: "CV must be a PDF file" });
+      }
       const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", { resourceType: "raw" });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
     if (files && files["profileImageFile"] && files["profileImageFile"][0]) {
       const profileFile = files["profileImageFile"][0];
+      if (!profileFile.mimetype.startsWith("image/")) {
+        return res.status(400).json({ success: false, message: "Profile file must be an image" });
+      }
       const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", { resourceType: "image" });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
@@ -57,7 +74,7 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
 
     res.status(201).json({ success: true, data: newProfile, message: "Hero profile created successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to create hero profile" });
   }
 };
 
@@ -65,18 +82,32 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
   try {
     const { fullName, greeting, bio, cvUploadUrl, profileImageUrl } = req.body;
 
+    if (fullName !== undefined && fullName.trim().length < 2) {
+      return res.status(400).json({ success: false, message: "Full name is too short" });
+    }
+
+    if (bio !== undefined && bio.trim().length < 20) {
+      return res.status(400).json({ success: false, message: "Bio should be at least 20 characters" });
+    }
+
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
     let cvCloudinaryUrl = undefined;
     let profileImageCloudinaryUrl = undefined;
 
     if (files && files["cvFile"] && files["cvFile"][0]) {
       const cvFile = files["cvFile"][0];
+      if (cvFile.mimetype !== "application/pdf") {
+        return res.status(400).json({ success: false, message: "CV must be a PDF file" });
+      }
       const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", { resourceType: "raw" });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
     if (files && files["profileImageFile"] && files["profileImageFile"][0]) {
       const profileFile = files["profileImageFile"][0];
+      if (!profileFile.mimetype.startsWith("image/")) {
+        return res.status(400).json({ success: false, message: "Profile file must be an image" });
+      }
       const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", { resourceType: "image" });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
@@ -97,7 +128,7 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
 
     res.json({ success: true, data: updatedProfile, message: "Hero profile updated successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to update hero profile" });
   }
 };
 
@@ -106,6 +137,6 @@ export const deleteHeroProfileController = async (req: AuthRequest, res: Respons
     await deleteHeroProfileService(req.user!.id, req.ip || "unknown");
     res.json({ success: true, message: "Hero profile deleted successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to delete hero profile" });
   }
 };
