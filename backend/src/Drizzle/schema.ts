@@ -8,6 +8,7 @@ export const admins = pgTable("admins", {
   addedBy: integer("added_by"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
 export const registeredAdmins = pgTable("registered_admins", {
   id: serial("id").primaryKey(),
   adminEmailId: integer("admin_email_id").notNull().references(() => admins.id),
@@ -26,13 +27,14 @@ export const registeredAdmins = pgTable("registered_admins", {
   resetCodeExpiresAt: timestamp("reset_code_expires_at"),
   isCodeVerified: boolean("is_code_verified").default(false).notNull(),
 });
+
 export const heroProfile = pgTable("hero_profile", {
   id: serial("id").primaryKey(),
   fullName: varchar("full_name", { length: 255 }).notNull(),
   greeting: varchar("greeting", { length: 255 }).notNull(),
   bio: text("bio").notNull(),
-  cvCloudinaryUrl: varchar("cv_cloudinary_url", { length: 500 }),
-  cvUploadUrl: varchar("cv_upload_url", { length: 500 }),
+  cvCloudinaryUrl: varchar("cv_cloudinary_url", { length: 500 }).notNull(),
+  cvUploadUrl: varchar("cv_upload_url", { length: 500 }).notNull(),
   profileImageCloudinaryUrl: varchar("profile_image_cloudinary_url", { length: 500 }),
   profileImageUrl: varchar("profile_image_url", { length: 500 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -166,8 +168,8 @@ export const pictorials = pgTable("pictorials", {
 
 export const resume = pgTable("resume", {
   id: serial("id").primaryKey(),
-  fileCloudinaryUrl: varchar("file_cloudinary_url", { length: 500 }),
-  fileUrl: varchar("file_url", { length: 500 }),
+  fileCloudinaryUrl: varchar("file_cloudinary_url", { length: 500 }).notNull(),
+  fileUrl: varchar("file_url", { length: 500 }).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
