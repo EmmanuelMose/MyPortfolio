@@ -70,6 +70,9 @@ export const authenticate = async (
 
       next();
     } catch (jwtError: any) {
+      if (jwtError.name === "TokenExpiredError") {
+        return res.status(401).json({ success: false, message: "Session expired. Please sign in again.", code: "SESSION_EXPIRED" });
+      }
       return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
   } catch (error) {
