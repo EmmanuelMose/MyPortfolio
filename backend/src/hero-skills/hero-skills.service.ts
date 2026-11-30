@@ -2,6 +2,20 @@ import db from "../Drizzle/db.js";
 import { heroSkills, activityLogs } from "../Drizzle/schema.js";
 import { eq, asc } from "drizzle-orm";
 
+const renumberHeroSkills = async () => {
+  const all = await db.query.heroSkills.findMany({
+    orderBy: asc(heroSkills.displayOrder),
+  });
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].displayOrder !== i) {
+      await db
+        .update(heroSkills)
+        .set({ displayOrder: i })
+        .where(eq(heroSkills.id, all[i].id));
+    }
+  }
+};
+
 export const getAllHeroSkillsService = async () => {
   return db.query.heroSkills.findMany({
     orderBy: asc(heroSkills.displayOrder),
@@ -29,6 +43,8 @@ export const createHeroSkillService = async (
     actionDetails: `Created hero skill: ${newSkill.title}`,
     ipAddress,
   });
+
+  await renumberHeroSkills();
 
   return newSkill;
 };
@@ -64,6 +80,10 @@ export const updateHeroSkillService = async (
     ipAddress,
   });
 
+  if (data.displayOrder !== undefined) {
+    await renumberHeroSkills();
+  }
+
   return updatedSkill;
 };
 
@@ -75,6 +95,8 @@ export const deleteHeroSkillService = async (id: number, adminId: number, ipAddr
   if (!existingSkill) throw new Error("Skill not found");
 
   await db.delete(heroSkills).where(eq(heroSkills.id, id));
+
+  await renumberHeroSkills();
 
   await db.insert(activityLogs).values({
     userType: "admin",
