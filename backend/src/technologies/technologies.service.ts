@@ -4,7 +4,7 @@ import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllTechnologiesService = async () => {
-  return await db.query.technologies.findMany({
+  return db.query.technologies.findMany({
     orderBy: asc(technologies.displayOrder),
   });
 };
@@ -64,14 +64,24 @@ export const updateTechnologyService = async (
   });
   if (!existing) throw new Error("Technology not found");
 
-  if (data.imageCloudinaryUrl && existing.imageCloudinaryUrl && data.imageCloudinaryUrl !== existing.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existing.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existing.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existing.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.name !== undefined) updates.name = data.name;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updated] = await db
     .update(technologies)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(technologies.id, id))
     .returning();
 
@@ -106,4 +116,6 @@ export const deleteTechnologyService = async (id: number, adminId: number, ipAdd
     actionDetails: `Deleted technology: ${existing.name}`,
     ipAddress,
   });
+
+  return { deleted: true, name: existing.name };
 };

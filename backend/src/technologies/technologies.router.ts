@@ -30,6 +30,11 @@ technologiesRouter.put(
   updateTechnologyController
 );
 
-technologiesRouter.delete("/:id", authenticate, authorize("super_admin", "admin"), deleteTechnologyController);
+technologiesRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("super_admin", "admin"),
+  deleteTechnologyController
+);
 
 export default technologiesRouter;
