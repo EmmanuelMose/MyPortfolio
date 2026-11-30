@@ -4,7 +4,7 @@ import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllEducationService = async () => {
-  return await db.query.education.findMany({
+  return db.query.education.findMany({
     orderBy: asc(education.displayOrder),
   });
 };
@@ -77,14 +77,28 @@ export const updateEducationService = async (
 
   if (!existingEdu) throw new Error("Education record not found");
 
-  if (data.imageCloudinaryUrl && existingEdu.imageCloudinaryUrl && data.imageCloudinaryUrl !== existingEdu.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existingEdu.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existingEdu.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existingEdu.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.institutionName !== undefined) updates.institutionName = data.institutionName;
+  if (data.degreeOrCourse !== undefined) updates.degreeOrCourse = data.degreeOrCourse;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.startDate !== undefined) updates.startDate = data.startDate;
+  if (data.endDate !== undefined) updates.endDate = data.endDate;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updatedEdu] = await db
     .update(education)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(education.id, id))
     .returning();
 
@@ -120,4 +134,6 @@ export const deleteEducationService = async (id: number, adminId: number, ipAddr
     actionDetails: `Deleted education record: ${existingEdu.institutionName}`,
     ipAddress,
   });
+
+  return { deleted: true, institutionName: existingEdu.institutionName };
 };
