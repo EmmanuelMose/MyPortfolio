@@ -32,21 +32,103 @@ const logActivity = async (
   }
 };
 
-const emailShell = (title: string, bodyHtml: string) => `
-  <div style="font-family: Inter, Arial, sans-serif; background: #f5f5f5; padding: 30px 15px;">
-    <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e5e5e5;">
-      <div style="background: linear-gradient(135deg, #42e642, #429b42); padding: 22px 24px;">
-        <h1 style="margin: 0; color: #000; font-size: 20px; font-weight: 800;">${title}</h1>
-      </div>
-      <div style="padding: 26px 24px; color: #222; font-size: 14px; line-height: 1.7;">
-        ${bodyHtml}
-      </div>
-      <div style="padding: 14px 24px; border-top: 1px solid #eeeeee; background: #fafafa; color: #888; font-size: 12px; text-align: center;">
-        Emmanuel Guru Portfolio Admin
-      </div>
-    </div>
+const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#eef2f6;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eef2f6;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.08);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#0f9d58 0%,#42e642 50%,#8ef58e 100%);padding:36px 32px;text-align:center;">
+              <h1 style="margin:0;color:#0a2e0a;font-size:22px;font-weight:800;letter-spacing:-0.3px;">${title}</h1>
+              <p style="margin:8px 0 0;color:#1a4d1a;font-size:13px;font-weight:500;">${subtitle}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:36px 32px;color:#1f2937;font-size:15px;line-height:1.75;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f8fafc;padding:24px 32px;border-top:1px solid #e5e7eb;text-align:center;">
+              <p style="margin:0;color:#64748b;font-size:12px;line-height:1.5;">Emmanuel Guru Portfolio Admin</p>
+              <p style="margin:6px 0 0;color:#94a3b8;font-size:11px;">This is an automated message. Please do not reply directly.</p>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:24px 0 0;color:#94a3b8;font-size:11px;">© ${new Date().getFullYear()} Emmanuel Guru Portfolio. All rights reserved.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+const infoCard = (content: string, accent: string = "#0f9d58") => `
+  <div style="background:#f8fafc;border-left:4px solid ${accent};border-radius:10px;padding:20px 24px;margin:20px 0;">
+    ${content}
   </div>
 `;
+
+const codeBox = (code: string) => `
+  <div style="background:linear-gradient(135deg,#f0f4ff 0%,#e8f0fe 100%);border:2px dashed #4285f4;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
+    <p style="margin:0 0 12px;color:#5f6368;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Your Verification Code</p>
+    <div style="font-size:38px;letter-spacing:12px;font-weight:800;color:#1a73e8;font-family:'Courier New',monospace;margin:0;">${code}</div>
+    <p style="margin:12px 0 0;color:#80868b;font-size:12px;">This code expires in 15 minutes</p>
+  </div>
+`;
+
+const actionButton = (href: string, label: string) => `
+  <div style="text-align:center;margin:28px 0;">
+    <a href="${href}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#0f9d58 0%,#42e642 100%);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;border-radius:10px;box-shadow:0 4px 14px rgba(15,157,88,0.35);">${label}</a>
+  </div>
+`;
+
+const detailsTable = (rows: Record<string, any>) => {
+  const body = Object.entries(rows)
+    .map(
+      ([k, v]) =>
+        `<tr>
+          <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;width:40%;">${k}</td>
+          <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;">${v ?? "N/A"}</td>
+        </tr>`
+    )
+    .join("");
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;background:#f8fafc;border-radius:12px;overflow:hidden;margin:20px 0;"><tbody>${body}</tbody></table>`;
+};
+
+const superAdminName = () => {
+  const first = process.env.SUPER_ADMIN_FIRST_NAME || "Super";
+  const last = process.env.SUPER_ADMIN_LAST_NAME || "Admin";
+  return `${first} ${last}`;
+};
+
+const notifySuperAdmin = async (
+  subject: string,
+  description: string,
+  details: Record<string, any>
+) => {
+  const to = process.env.SUPER_ADMIN_EMAIL;
+  if (!to) return;
+  const html = emailShell(
+    "Super Admin Notification",
+    subject,
+    `
+      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">${description}</p>
+      ${detailsTable(details)}
+      <p style="margin:20px 0 0;color:#94a3b8;font-size:12px;">This is an automated notification from the Portfolio Admin System.</p>
+    `
+  );
+  try {
+    await sendEmail(to, `[Super Admin] ${subject} — Portfolio`, description, html);
+  } catch (e: any) {
+    console.error(`Super admin notification failed: ${e.message}`);
+  }
+};
 
 export const registerService = async (data: {
   email: string;
@@ -104,14 +186,12 @@ export const registerService = async (data: {
 
   const html = emailShell(
     "Verify Your Admin Account",
+    "One step away from joining the team",
     `
-      <p>Hi ${firstName},</p>
-      <p>Please verify your email to activate your admin account.</p>
-      <p>Your 6-digit verification code is:</p>
-      <div style="background: #f0f4ff; padding: 16px; border-radius: 8px; text-align: center; font-size: 28px; letter-spacing: 8px; font-weight: 800; color: #1565C0; margin: 16px 0;">
-        ${verificationCode}
-      </div>
-      <p style="color:#666; font-size:13px;">This code expires in 15 minutes.</p>
+      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${firstName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Welcome aboard. Please verify your email address to activate your admin account and start managing the portfolio.</p>
+      ${codeBox(verificationCode)}
+      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security tip:</strong> Never share this code with anyone. Our team will never ask for it.</p>`, "#f59e0b")}
     `
   );
 
@@ -128,6 +208,18 @@ export const registerService = async (data: {
       `Registration failed because verification email could not be sent: ${emailError.message}`
     );
   }
+
+  await notifySuperAdmin(
+    "New Admin Registration",
+    "A new administrator has registered and is pending email verification.",
+    {
+      Email: normalizedEmail,
+      Name: `${firstName} ${lastName}`,
+      Phone: phoneNumber,
+      Status: "Pending Verification",
+      "Registered At": new Date().toLocaleString(),
+    }
+  );
 
   await logActivity(
     "admin",
@@ -167,10 +259,13 @@ export const verifyAccountService = async (email: string, code: string) => {
 
   const html = emailShell(
     "Welcome to the Admin Panel",
+    "Your account is now active",
     `
-      <p>Hi ${admin.firstName},</p>
-      <p>Your account has been <strong>successfully verified</strong>. You can now sign in.</p>
-      <a href="${loginLink}" style="display: inline-block; margin: 12px 0; padding: 12px 24px; background: #42e642; color: #000000; font-weight: 700; text-decoration: none; border-radius: 8px;">Go to Login</a>
+      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Great news. Your email has been <strong style="color:#0f9d58;">successfully verified</strong>. Your admin account is now active and ready to use.</p>
+      ${infoCard(`<p style="margin:0 0 8px;color:#1f2937;font-size:14px;font-weight:600;">What you can do now:</p><ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;"><li>Manage portfolio content</li><li>Review and approve download requests</li><li>Update your profile settings</li></ul>`)}
+      ${actionButton(loginLink, "Sign In to Dashboard")}
+      <p style="margin:16px 0 0;color:#94a3b8;font-size:12px;text-align:center;">Or copy this link: <a href="${loginLink}" style="color:#4285f4;word-break:break-all;">${loginLink}</a></p>
     `
   );
 
@@ -184,6 +279,19 @@ export const verifyAccountService = async (email: string, code: string) => {
   } catch (emailError: any) {
     console.error("Welcome email failed:", emailError.message);
   }
+
+  await notifySuperAdmin(
+    "New Admin Member Verified",
+    "A new administrator has completed verification and joined the team.",
+    {
+      Email: admin.email,
+      Name: `${admin.firstName} ${admin.lastName}`,
+      Phone: admin.phoneNumber,
+      Role: admin.role,
+      Status: "Active and Verified",
+      "Verified At": new Date().toLocaleString(),
+    }
+  );
 
   return true;
 };
@@ -297,13 +405,16 @@ export const forgotPasswordService = async (email: string) => {
 
   const html = emailShell(
     "Password Reset Code",
+    "Secure your account",
     `
-      <p>Hello ${admin.firstName},</p>
-      <p>Your 6-digit password reset code is:</p>
-      <div style="background: #f0f4ff; padding: 16px; border-radius: 8px; text-align: center; font-size: 28px; letter-spacing: 8px; font-weight: 800; color: #1565C0; margin: 16px 0;">
-        ${resetCode}
+      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">We received a request to reset your admin password. Use the code below to proceed.</p>
+      <div style="background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);border:2px dashed #f59e0b;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
+        <p style="margin:0 0 12px;color:#92400e;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Reset Code</p>
+        <div style="font-size:38px;letter-spacing:12px;font-weight:800;color:#b45309;font-family:'Courier New',monospace;margin:0;">${resetCode}</div>
+        <p style="margin:12px 0 0;color:#92400e;font-size:12px;">This code expires in 5 minutes</p>
       </div>
-      <p style="color:#666; font-size:13px;">This code expires in 5 minutes.</p>
+      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Didn't request this?</strong> You can safely ignore this email. Your password will remain unchanged.</p>`, "#f59e0b")}
     `
   );
 
@@ -312,6 +423,16 @@ export const forgotPasswordService = async (email: string) => {
     "Password Reset Code — Portfolio Admin",
     `Your reset code is: ${resetCode}`,
     html
+  );
+
+  await notifySuperAdmin(
+    "Password Reset Requested",
+    "An administrator has requested a password reset.",
+    {
+      Email: admin.email,
+      Name: `${admin.firstName} ${admin.lastName}`,
+      "Requested At": new Date().toLocaleString(),
+    }
   );
 };
 
@@ -365,7 +486,12 @@ export const resetPasswordService = async (email: string, newPassword: string) =
 
   const html = emailShell(
     "Password Reset Successful",
-    `<p>Hi ${admin.firstName},</p><p>Your password has been successfully reset. If you did not make this change, contact the Super Admin immediately.</p>`
+    "Your account is secure",
+    `
+      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Your password has been <strong style="color:#0f9d58;">successfully reset</strong>. You can now sign in with your new password.</p>
+      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security notice:</strong> If you did not make this change, contact the Super Admin immediately to secure your account.</p>`, "#ef4444")}
+    `
   );
 
   await sendEmail(
@@ -373,6 +499,16 @@ export const resetPasswordService = async (email: string, newPassword: string) =
     "Password Reset Successful",
     "Your password has been successfully reset.",
     html
+  );
+
+  await notifySuperAdmin(
+    "Admin Password Reset Completed",
+    "An administrator has successfully reset their password.",
+    {
+      Email: admin.email,
+      Name: `${admin.firstName} ${admin.lastName}`,
+      "Reset At": new Date().toLocaleString(),
+    }
   );
 };
 

@@ -29,7 +29,16 @@ export const createHeroProfileService = async (
     throw new Error("Hero profile already exists. Please use the update endpoint.");
   }
 
-  const [newProfile] = await db.insert(heroProfile).values(data).returning();
+  const [newProfile] = await db
+    .insert(heroProfile)
+    .values({
+      ...data,
+      cvCloudinaryUrl: data.cvCloudinaryUrl ?? "",
+      cvUploadUrl: data.cvUploadUrl ?? "",
+      profileImageCloudinaryUrl: data.profileImageCloudinaryUrl ?? "",
+      profileImageUrl: data.profileImageUrl ?? "",
+    })
+    .returning();
 
   await db.insert(activityLogs).values({
     userType: "admin",
@@ -74,6 +83,10 @@ export const updateHeroProfileService = async (
     .update(heroProfile)
     .set({
       ...data,
+      cvCloudinaryUrl: data.cvCloudinaryUrl ?? undefined,
+      cvUploadUrl: data.cvUploadUrl ?? undefined,
+      profileImageCloudinaryUrl: data.profileImageCloudinaryUrl ?? undefined,
+      profileImageUrl: data.profileImageUrl ?? undefined,
       updatedAt: new Date(),
     })
     .where(eq(heroProfile.id, existingProfile.id))
