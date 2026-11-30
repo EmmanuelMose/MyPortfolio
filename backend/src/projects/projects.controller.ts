@@ -10,36 +10,40 @@ import {
 } from "./projects.service.js";
 import { uploadFile } from "../utils/cloudinaryUpload.js";
 
-export const getAllProjectsController = async (req: Request, res: Response) => {
+const parseId = (id: string | string[] | undefined): number | null => {
+  const raw = Array.isArray(id) ? id[0] : id;
+  const parsed = parseInt(raw ?? "", 10);
+  return isNaN(parsed) || parsed <= 0 ? null : parsed;
+};
+
+export const getAllProjectsController = async (_req: Request, res: Response) => {
   try {
     const projectsList = await getAllProjectsService();
     res.json({ success: true, data: projectsList });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to load projects" });
   }
 };
 
-export const getFeaturedProjectsController = async (req: Request, res: Response) => {
+export const getFeaturedProjectsController = async (_req: Request, res: Response) => {
   try {
     const featured = await getFeaturedProjectsService();
     res.json({ success: true, data: featured });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to load featured projects" });
   }
 };
 
 export const getProjectByIdController = async (req: Request, res: Response) => {
   try {
-    const idParam = req.params.id;
-    const id = parseInt(Array.isArray(idParam) ? "" : idParam, 10);
-    if (isNaN(id)) {
+    const id = parseId(req.params.id);
+    if (id === null) {
       return res.status(400).json({ success: false, message: "Invalid project ID" });
     }
-
     const project = await getProjectByIdService(id);
     res.json({ success: true, data: project });
   } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
+    res.status(404).json({ success: false, message: error.message || "Project not found" });
   }
 };
 
@@ -51,8 +55,22 @@ export const createProjectController = async (req: AuthRequest, res: Response) =
       return res.status(400).json({ success: false, message: "title and description are required" });
     }
 
-    let imageCloudinaryUrl = null;
+    if (String(title).trim().length < 2) {
+      return res.status(400).json({ success: false, message: "Title is too short" });
+    }
 
+    if (String(title).length > 255) {
+      return res.status(400).json({ success: false, message: "Title is too long (max 255 chars)" });
+    }
+
+    if (displayOrder !== undefined) {
+      const parsedOrder = parseInt(String(displayOrder), 10);
+      if (isNaN(parsedOrder) || parsedOrder < 0) {
+        return res.status(400).json({ success: false, message: "Display order must be a non-negative number" });
+      }
+    }
+
+    let imageCloudinaryUrl: string | null = null;
     if (req.file) {
       const uploadResult = await uploadFile(req.file.buffer, "myportfolio/projects", { resourceType: "image" });
       imageCloudinaryUrl = uploadResult.secureUrl;
@@ -60,14 +78,14 @@ export const createProjectController = async (req: AuthRequest, res: Response) =
 
     const newProject = await createProjectService(
       {
-        title,
-        description,
+        title: String(title).trim(),
+        description: String(description).trim(),
         imageCloudinaryUrl,
         imageUrl: imageUrl || null,
         liveUrl: liveUrl || null,
         githubUrl: githubUrl || null,
         techStack: techStack || null,
-        displayOrder: displayOrder ? parseInt(displayOrder) : 0,
+        displayOrder: displayOrder !== undefined ? parseInt(String(displayOrder), 10) : 0,
         isPublished: isPublished === "true" || isPublished === true,
       },
       req.user!.id,
@@ -76,22 +94,36 @@ export const createProjectController = async (req: AuthRequest, res: Response) =
 
     res.status(201).json({ success: true, data: newProject, message: "Project created successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to create project" });
   }
 };
 
 export const updateProjectController = async (req: AuthRequest, res: Response) => {
   try {
-    const idParam = req.params.id;
-    const id = parseInt(Array.isArray(idParam) ? "" : idParam, 10);
-    const { title, description, imageUrl, liveUrl, githubUrl, techStack, displayOrder, isPublished } = req.body;
-
-    if (isNaN(id)) {
+    const id = parseId(req.params.id);
+    if (id === null) {
       return res.status(400).json({ success: false, message: "Invalid project ID" });
     }
 
-    let imageCloudinaryUrl = undefined;
+    const { title, description, imageUrl, liveUrl, githubUrl, techStack, displayOrder, isPublished } = req.body;
 
+    if (title !== undefined) {
+      if (typeof title !== "string" || title.trim().length < 2) {
+        return res.status(400).json({ success: false, message: "Title is too short" });
+      }
+      if (title.trim().length > 255) {
+        return res.status(400).json({ success: false, message: "Title is too long (max 255 chars)" });
+      }
+    }
+
+    if (displayOrder !== undefined) {
+      const parsedOrder = parseInt(String(displayOrder), 10);
+      if (isNaN(parsedOrder) || parsedOrder < 0) {
+        return res.status(400).json({ success: false, message: "Display order must be a non-negative number" });
+      }
+    }
+
+    let imageCloudinaryUrl: string | undefined = undefined;
     if (req.file) {
       const uploadResult = await uploadFile(req.file.buffer, "myportfolio/projects", { resourceType: "image" });
       imageCloudinaryUrl = uploadResult.secureUrl;
@@ -100,15 +132,16 @@ export const updateProjectController = async (req: AuthRequest, res: Response) =
     const updatedProject = await updateProjectService(
       id,
       {
-        title,
-        description,
+        title: title !== undefined ? title.trim() : undefined,
+        description: description !== undefined ? description.trim() : undefined,
         imageCloudinaryUrl,
         imageUrl,
         liveUrl,
         githubUrl,
         techStack,
-        displayOrder: displayOrder ? parseInt(displayOrder) : undefined,
-        isPublished: isPublished !== undefined ? (isPublished === "true" || isPublished === true) : undefined,
+        displayOrder: displayOrder !== undefined ? parseInt(String(displayOrder), 10) : undefined,
+        isPublished:
+          isPublished !== undefined ? (isPublished === "true" || isPublished === true) : undefined,
       },
       req.user!.id,
       req.ip || "unknown"
@@ -116,23 +149,20 @@ export const updateProjectController = async (req: AuthRequest, res: Response) =
 
     res.json({ success: true, data: updatedProject, message: "Project updated successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to update project" });
   }
 };
 
 export const deleteProjectController = async (req: AuthRequest, res: Response) => {
   try {
-    const idParam = req.params.id;
-    const id = parseInt(Array.isArray(idParam) ? "" : idParam, 10);
-
-    if (isNaN(id)) {
+    const id = parseId(req.params.id);
+    if (id === null) {
       return res.status(400).json({ success: false, message: "Invalid project ID" });
     }
 
-    await deleteProjectService(id, req.user!.id, req.ip || "unknown");
-
-    res.json({ success: true, message: "Project deleted successfully" });
+    const result = await deleteProjectService(id, req.user!.id, req.ip || "unknown");
+    res.json({ success: true, data: result, message: "Project deleted successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to delete project" });
   }
 };

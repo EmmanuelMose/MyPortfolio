@@ -4,29 +4,24 @@ import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllProjectsService = async () => {
-  const allProjects = await db.query.projects.findMany({
+  return db.query.projects.findMany({
     orderBy: asc(projects.displayOrder),
   });
-  return allProjects;
 };
 
 export const getFeaturedProjectsService = async () => {
-  const featuredProjects = await db.query.projects.findMany({
+  return db.query.projects.findMany({
     where: eq(projects.isPublished, true),
     orderBy: asc(projects.displayOrder),
     limit: 3,
   });
-  return featuredProjects;
 };
 
 export const getProjectByIdService = async (id: number) => {
   const project = await db.query.projects.findFirst({
     where: eq(projects.id, id),
   });
-
-  if (!project) {
-    throw new Error("Project not found");
-  }
+  if (!project) throw new Error("Project not found");
   return project;
 };
 
@@ -90,22 +85,31 @@ export const updateProjectService = async (
   const existingProject = await db.query.projects.findFirst({
     where: eq(projects.id, id),
   });
+  if (!existingProject) throw new Error("Project not found");
 
-  if (!existingProject) {
-    throw new Error("Project not found");
-  }
-
-  if (data.imageCloudinaryUrl && existingProject.imageCloudinaryUrl && data.imageCloudinaryUrl !== existingProject.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existingProject.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existingProject.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existingProject.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.title !== undefined) updates.title = data.title;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.liveUrl !== undefined) updates.liveUrl = data.liveUrl;
+  if (data.githubUrl !== undefined) updates.githubUrl = data.githubUrl;
+  if (data.techStack !== undefined) updates.techStack = data.techStack;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+  if (data.isPublished !== undefined) updates.isPublished = data.isPublished;
+
   const [updatedProject] = await db
     .update(projects)
-    .set({
-      ...data,
-      updatedAt: new Date(),
-    })
+    .set(updates)
     .where(eq(projects.id, id))
     .returning();
 
@@ -124,10 +128,7 @@ export const deleteProjectService = async (id: number, adminId: number, ipAddres
   const existingProject = await db.query.projects.findFirst({
     where: eq(projects.id, id),
   });
-
-  if (!existingProject) {
-    throw new Error("Project not found");
-  }
+  if (!existingProject) throw new Error("Project not found");
 
   if (existingProject.imageCloudinaryUrl) {
     const publicId = extractPublicId(existingProject.imageCloudinaryUrl);
@@ -143,4 +144,6 @@ export const deleteProjectService = async (id: number, adminId: number, ipAddres
     actionDetails: `Deleted project: ${existingProject.title}`,
     ipAddress,
   });
+
+  return { deleted: true, title: existingProject.title };
 };

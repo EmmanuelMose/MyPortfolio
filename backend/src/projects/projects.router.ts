@@ -12,12 +12,10 @@ import {
 
 const projectsRouter = Router();
 
-// Public Routes
 projectsRouter.get("/", getAllProjectsController);
 projectsRouter.get("/featured", getFeaturedProjectsController);
 projectsRouter.get("/:id", getProjectByIdController);
 
-// Protected Routes (Admin & Super Admin)
 projectsRouter.post(
   "/",
   authenticate,
