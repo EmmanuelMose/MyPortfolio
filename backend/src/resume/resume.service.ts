@@ -24,8 +24,8 @@ export const createResumeService = async (
   const [newResume] = await db
     .insert(resume)
     .values({
-      fileCloudinaryUrl: data.fileCloudinaryUrl || null,
-      fileUrl: data.fileUrl || null,
+      fileCloudinaryUrl: data.fileCloudinaryUrl || "",
+      fileUrl: data.fileUrl || "",
       isActive: data.isActive ?? true,
     })
     .returning();
@@ -53,14 +53,23 @@ export const updateResumeService = async (
   const existing = await db.query.resume.findFirst();
   if (!existing) throw new Error("Resume not found. Please create one first.");
 
-  if (data.fileCloudinaryUrl && existing.fileCloudinaryUrl && data.fileCloudinaryUrl !== existing.fileCloudinaryUrl) {
+  if (
+    data.fileCloudinaryUrl &&
+    existing.fileCloudinaryUrl &&
+    data.fileCloudinaryUrl !== existing.fileCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existing.fileCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.fileCloudinaryUrl !== undefined) updates.fileCloudinaryUrl = data.fileCloudinaryUrl;
+  if (data.fileUrl !== undefined) updates.fileUrl = data.fileUrl;
+  if (data.isActive !== undefined) updates.isActive = data.isActive;
+
   const [updated] = await db
     .update(resume)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(resume.id, existing.id))
     .returning();
 
@@ -93,4 +102,6 @@ export const deleteResumeService = async (adminId: number, ipAddress: string) =>
     actionDetails: "Deleted resume record",
     ipAddress,
   });
+
+  return { deleted: true };
 };

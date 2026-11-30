@@ -8,7 +8,13 @@ import {
 } from "./hero-profile.service.js";
 import { uploadFile } from "../utils/cloudinaryUpload.js";
 
-export const getHeroProfileController = async (req: Request, res: Response) => {
+const pickResourceType = (mimetype: string): "image" | "raw" => {
+  if (mimetype === "application/pdf") return "raw";
+  if (mimetype.startsWith("image/")) return "image";
+  return "raw";
+};
+
+export const getHeroProfileController = async (_req: Request, res: Response) => {
   try {
     const profile = await getHeroProfileService();
     res.json({ success: true, data: profile });
@@ -37,15 +43,18 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    let cvCloudinaryUrl = null;
-    let profileImageCloudinaryUrl = null;
+    let cvCloudinaryUrl: string | null = null;
+    let profileImageCloudinaryUrl: string | null = null;
 
     if (files && files["cvFile"] && files["cvFile"][0]) {
       const cvFile = files["cvFile"][0];
-      if (cvFile.mimetype !== "application/pdf") {
-        return res.status(400).json({ success: false, message: "CV must be a PDF file" });
+      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+      if (!allowed.includes(cvFile.mimetype)) {
+        return res.status(400).json({ success: false, message: "CV must be a PDF or Word document" });
       }
-      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", { resourceType: "raw" });
+      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", {
+        resourceType: pickResourceType(cvFile.mimetype),
+      });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
@@ -54,7 +63,9 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
       if (!profileFile.mimetype.startsWith("image/")) {
         return res.status(400).json({ success: false, message: "Profile file must be an image" });
       }
-      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", { resourceType: "image" });
+      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", {
+        resourceType: "image",
+      });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
 
@@ -91,15 +102,18 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    let cvCloudinaryUrl = undefined;
-    let profileImageCloudinaryUrl = undefined;
+    let cvCloudinaryUrl: string | undefined = undefined;
+    let profileImageCloudinaryUrl: string | undefined = undefined;
 
     if (files && files["cvFile"] && files["cvFile"][0]) {
       const cvFile = files["cvFile"][0];
-      if (cvFile.mimetype !== "application/pdf") {
-        return res.status(400).json({ success: false, message: "CV must be a PDF file" });
+      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+      if (!allowed.includes(cvFile.mimetype)) {
+        return res.status(400).json({ success: false, message: "CV must be a PDF or Word document" });
       }
-      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", { resourceType: "raw" });
+      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", {
+        resourceType: pickResourceType(cvFile.mimetype),
+      });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
@@ -108,7 +122,9 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
       if (!profileFile.mimetype.startsWith("image/")) {
         return res.status(400).json({ success: false, message: "Profile file must be an image" });
       }
-      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", { resourceType: "image" });
+      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", {
+        resourceType: "image",
+      });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
 

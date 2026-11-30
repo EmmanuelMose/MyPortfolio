@@ -1,5 +1,20 @@
 import cloudinary, { CloudinaryUploadResult, CloudinaryDeleteResult } from "./cloudinary.js";
 
+const sanitizeFilename = (name: string): string => {
+  const cleaned = name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "");
+  return cleaned || "file";
+};
+
+const splitNameAndExt = (name: string): { base: string; ext: string } => {
+  const clean = sanitizeFilename(name);
+  const lastDot = clean.lastIndexOf(".");
+  if (lastDot === -1 || lastDot === 0) return { base: clean, ext: "" };
+  return {
+    base: clean.slice(0, lastDot),
+    ext: clean.slice(lastDot),
+  };
+};
+
 export const uploadToCloudinary = (
   fileBuffer: Buffer,
   folder: string = "myportfolio",
@@ -11,6 +26,7 @@ export const uploadToCloudinary = (
     width?: number;
     height?: number;
     crop?: string;
+    originalFilename?: string;
   }
 ): Promise<CloudinaryUploadResult> => {
   return new Promise((resolve, reject) => {
@@ -21,6 +37,14 @@ export const uploadToCloudinary = (
 
     if (options?.publicId) {
       uploadOptions.public_id = options.publicId;
+    } else if (options?.originalFilename) {
+      const { base, ext } = splitNameAndExt(options.originalFilename);
+      const unique = `${base}_${Date.now()}`;
+      const needsExtInPublicId =
+        uploadOptions.resource_type === "raw" ||
+        uploadOptions.resource_type === "auto" ||
+        uploadOptions.resource_type === "video";
+      uploadOptions.public_id = needsExtInPublicId && ext ? `${unique}${ext}` : unique;
     }
 
     if (options?.transformation) {
@@ -72,6 +96,7 @@ export const uploadFile = async (
     width?: number;
     height?: number;
     crop?: string;
+    originalFilename?: string;
   }
 ): Promise<CloudinaryUploadResult> => {
   return uploadToCloudinary(fileBuffer, folder, options);
@@ -113,11 +138,14 @@ export const deleteMultipleFromCloudinary = async (publicIds: string[]): Promise
 
 export const extractPublicId = (url: string): string => {
   try {
-    const urlParts = url.split("/");
-    const folderIndex = urlParts.findIndex(part => part === "myportfolio");
-    if (folderIndex === -1) return "";
-    const publicIdWithExt = urlParts.slice(folderIndex).join("/");
-    return publicIdWithExt.split(".")[0];
+    if (!url) return "";
+    const parts = url.split("/upload/");
+    if (parts.length < 2) return "";
+    let path = parts[1];
+    path = path.replace(/^v\d+\//, "");
+    const lastDot = path.lastIndexOf(".");
+    if (lastDot !== -1) path = path.slice(0, lastDot);
+    return path;
   } catch {
     return "";
   }

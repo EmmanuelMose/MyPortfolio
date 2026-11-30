@@ -12,12 +12,10 @@ import {
 
 const certificationsRouter = Router();
 
-// Public Routes
 certificationsRouter.get("/", getAllCertificationsController);
 certificationsRouter.get("/featured", getFeaturedCertificationsController);
 certificationsRouter.get("/:id", getCertificationByIdController);
 
-// Protected Routes (Admin & Super Admin)
 certificationsRouter.post(
   "/",
   authenticate,

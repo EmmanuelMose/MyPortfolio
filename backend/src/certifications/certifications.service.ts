@@ -3,29 +3,48 @@ import { certifications, activityLogs } from "../Drizzle/schema.js";
 import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
+const isSuperAdminEmail = (email: string) =>
+  !!process.env.SUPER_ADMIN_EMAIL &&
+  email.trim().toLowerCase() === process.env.SUPER_ADMIN_EMAIL.toLowerCase();
+
+const logActivity = async (
+  userType: string,
+  userIdentifier: string,
+  actionType: string,
+  actionDetails: string,
+  ipAddress: string
+) => {
+  try {
+    await db.insert(activityLogs).values({
+      userType,
+      userIdentifier,
+      actionType,
+      actionDetails,
+      ipAddress,
+    });
+  } catch (e) {
+    console.error("Failed to log activity:", e);
+  }
+};
+
 export const getAllCertificationsService = async () => {
-  const allCerts = await db.query.certifications.findMany({
+  return db.query.certifications.findMany({
     orderBy: asc(certifications.displayOrder),
   });
-  return allCerts;
 };
 
 export const getFeaturedCertificationsService = async () => {
-  const featuredCerts = await db.query.certifications.findMany({
+  return db.query.certifications.findMany({
     orderBy: asc(certifications.displayOrder),
     limit: 3,
   });
-  return featuredCerts;
 };
 
 export const getCertificationByIdService = async (id: number) => {
   const cert = await db.query.certifications.findFirst({
     where: eq(certifications.id, id),
   });
-
-  if (!cert) {
-    throw new Error("Certification not found");
-  }
+  if (!cert) throw new Error("Certification not found");
   return cert;
 };
 
@@ -53,13 +72,13 @@ export const createCertificationService = async (
     })
     .returning();
 
-  await db.insert(activityLogs).values({
-    userType: "admin",
-    userIdentifier: adminId.toString(),
-    actionType: "CREATE_CERTIFICATION",
-    actionDetails: `Created certification: ${newCert.title}`,
-    ipAddress,
-  });
+  await logActivity(
+    "admin",
+    adminId.toString(),
+    "CREATE_CERTIFICATION",
+    `Created certification: ${newCert.title}`,
+    ipAddress
+  );
 
   return newCert;
 };
@@ -80,32 +99,38 @@ export const updateCertificationService = async (
   const existingCert = await db.query.certifications.findFirst({
     where: eq(certifications.id, id),
   });
+  if (!existingCert) throw new Error("Certification not found");
 
-  if (!existingCert) {
-    throw new Error("Certification not found");
-  }
-
-  if (data.imageCloudinaryUrl && existingCert.imageCloudinaryUrl && data.imageCloudinaryUrl !== existingCert.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existingCert.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existingCert.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existingCert.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.title !== undefined) updates.title = data.title;
+  if (data.issuer !== undefined) updates.issuer = data.issuer;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updatedCert] = await db
     .update(certifications)
-    .set({
-      ...data,
-      updatedAt: new Date(),
-    })
+    .set(updates)
     .where(eq(certifications.id, id))
     .returning();
 
-  await db.insert(activityLogs).values({
-    userType: "admin",
-    userIdentifier: adminId.toString(),
-    actionType: "UPDATE_CERTIFICATION",
-    actionDetails: `Updated certification: ${existingCert.title}`,
-    ipAddress,
-  });
+  await logActivity(
+    "admin",
+    adminId.toString(),
+    "UPDATE_CERTIFICATION",
+    `Updated certification: ${existingCert.title}`,
+    ipAddress
+  );
 
   return updatedCert;
 };
@@ -114,10 +139,7 @@ export const deleteCertificationService = async (id: number, adminId: number, ip
   const existingCert = await db.query.certifications.findFirst({
     where: eq(certifications.id, id),
   });
-
-  if (!existingCert) {
-    throw new Error("Certification not found");
-  }
+  if (!existingCert) throw new Error("Certification not found");
 
   if (existingCert.imageCloudinaryUrl) {
     const publicId = extractPublicId(existingCert.imageCloudinaryUrl);
@@ -126,11 +148,13 @@ export const deleteCertificationService = async (id: number, adminId: number, ip
 
   await db.delete(certifications).where(eq(certifications.id, id));
 
-  await db.insert(activityLogs).values({
-    userType: "admin",
-    userIdentifier: adminId.toString(),
-    actionType: "DELETE_CERTIFICATION",
-    actionDetails: `Deleted certification: ${existingCert.title}`,
-    ipAddress,
-  });
+  await logActivity(
+    "admin",
+    adminId.toString(),
+    "DELETE_CERTIFICATION",
+    `Deleted certification: ${existingCert.title}`,
+    ipAddress
+  );
+
+  return { deleted: true, title: existingCert.title };
 };

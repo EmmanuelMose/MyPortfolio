@@ -16,10 +16,13 @@ heroProfileRouter.post(
   "/",
   authenticate,
   authorize("super_admin", "admin"),
-  uploadFields([
-    { name: "cvFile", maxCount: 1 },
-    { name: "profileImageFile", maxCount: 1 }
-  ], 50) as unknown as RequestHandler,
+  uploadFields(
+    [
+      { name: "cvFile", maxCount: 1 },
+      { name: "profileImageFile", maxCount: 1 },
+    ],
+    50
+  ) as unknown as RequestHandler,
   createHeroProfileController
 );
 
@@ -27,10 +30,13 @@ heroProfileRouter.put(
   "/",
   authenticate,
   authorize("super_admin", "admin"),
-  uploadFields([
-    { name: "cvFile", maxCount: 1 },
-    { name: "profileImageFile", maxCount: 1 }
-  ], 50) as unknown as RequestHandler,
+  uploadFields(
+    [
+      { name: "cvFile", maxCount: 1 },
+      { name: "profileImageFile", maxCount: 1 },
+    ],
+    50
+  ) as unknown as RequestHandler,
   updateHeroProfileController
 );
 

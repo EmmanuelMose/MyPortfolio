@@ -8,12 +8,12 @@ import {
 } from "./resume.service.js";
 import { uploadFile } from "../utils/cloudinaryUpload.js";
 
-export const getResumeController = async (req: Request, res: Response) => {
+export const getResumeController = async (_req: Request, res: Response) => {
   try {
     const found = await getResumeService();
     res.json({ success: true, data: found });
   } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
+    res.status(404).json({ success: false, message: error.message || "Resume not found" });
   }
 };
 
@@ -21,9 +21,11 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
   try {
     const { fileUrl, isActive } = req.body;
 
-    let fileCloudinaryUrl = null;
+    let fileCloudinaryUrl: string | null = null;
     if (req.file) {
-      const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", { resourceType: "raw" });
+      const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", {
+        resourceType: "raw",
+      });
       fileCloudinaryUrl = uploadResult.secureUrl;
     }
 
@@ -46,7 +48,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
 
     res.status(201).json({ success: true, data: newResume, message: "Resume created successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to create resume" });
   }
 };
 
@@ -54,9 +56,11 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
   try {
     const { fileUrl, isActive } = req.body;
 
-    let fileCloudinaryUrl = undefined;
+    let fileCloudinaryUrl: string | undefined = undefined;
     if (req.file) {
-      const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", { resourceType: "raw" });
+      const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", {
+        resourceType: "raw",
+      });
       fileCloudinaryUrl = uploadResult.secureUrl;
     }
 
@@ -72,7 +76,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
 
     res.json({ success: true, data: updated, message: "Resume updated successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to update resume" });
   }
 };
 
@@ -81,6 +85,6 @@ export const deleteResumeController = async (req: AuthRequest, res: Response) =>
     await deleteResumeService(req.user!.id, req.ip || "unknown");
     res.json({ success: true, message: "Resume deleted successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({ success: false, message: error.message || "Failed to delete resume" });
   }
 };

@@ -5,9 +5,7 @@ import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload
 
 export const getHeroProfileService = async () => {
   const profile = await db.query.heroProfile.findFirst();
-  if (!profile) {
-    throw new Error("Hero profile not found");
-  }
+  if (!profile) throw new Error("Hero profile not found");
   return profile;
 };
 
@@ -32,7 +30,9 @@ export const createHeroProfileService = async (
   const [newProfile] = await db
     .insert(heroProfile)
     .values({
-      ...data,
+      fullName: data.fullName,
+      greeting: data.greeting,
+      bio: data.bio,
       cvCloudinaryUrl: data.cvCloudinaryUrl ?? "",
       cvUploadUrl: data.cvUploadUrl ?? "",
       profileImageCloudinaryUrl: data.profileImageCloudinaryUrl ?? "",
@@ -65,30 +65,38 @@ export const updateHeroProfileService = async (
   ipAddress: string
 ) => {
   const existingProfile = await db.query.heroProfile.findFirst();
-  if (!existingProfile) {
-    throw new Error("Hero profile not found. Please create one first.");
-  }
+  if (!existingProfile) throw new Error("Hero profile not found. Please create one first.");
 
-  if (data.cvCloudinaryUrl && existingProfile.cvCloudinaryUrl && data.cvCloudinaryUrl !== existingProfile.cvCloudinaryUrl) {
+  if (
+    data.cvCloudinaryUrl &&
+    existingProfile.cvCloudinaryUrl &&
+    data.cvCloudinaryUrl !== existingProfile.cvCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existingProfile.cvCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
-  if (data.profileImageCloudinaryUrl && existingProfile.profileImageCloudinaryUrl && data.profileImageCloudinaryUrl !== existingProfile.profileImageCloudinaryUrl) {
+  if (
+    data.profileImageCloudinaryUrl &&
+    existingProfile.profileImageCloudinaryUrl &&
+    data.profileImageCloudinaryUrl !== existingProfile.profileImageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existingProfile.profileImageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.fullName !== undefined) updates.fullName = data.fullName;
+  if (data.greeting !== undefined) updates.greeting = data.greeting;
+  if (data.bio !== undefined) updates.bio = data.bio;
+  if (data.cvCloudinaryUrl !== undefined) updates.cvCloudinaryUrl = data.cvCloudinaryUrl;
+  if (data.cvUploadUrl !== undefined) updates.cvUploadUrl = data.cvUploadUrl;
+  if (data.profileImageCloudinaryUrl !== undefined) updates.profileImageCloudinaryUrl = data.profileImageCloudinaryUrl;
+  if (data.profileImageUrl !== undefined) updates.profileImageUrl = data.profileImageUrl;
+
   const [updatedProfile] = await db
     .update(heroProfile)
-    .set({
-      ...data,
-      cvCloudinaryUrl: data.cvCloudinaryUrl ?? undefined,
-      cvUploadUrl: data.cvUploadUrl ?? undefined,
-      profileImageCloudinaryUrl: data.profileImageCloudinaryUrl ?? undefined,
-      profileImageUrl: data.profileImageUrl ?? undefined,
-      updatedAt: new Date(),
-    })
+    .set(updates)
     .where(eq(heroProfile.id, existingProfile.id))
     .returning();
 
@@ -105,9 +113,7 @@ export const updateHeroProfileService = async (
 
 export const deleteHeroProfileService = async (adminId: number, ipAddress: string) => {
   const existingProfile = await db.query.heroProfile.findFirst();
-  if (!existingProfile) {
-    throw new Error("Hero profile not found");
-  }
+  if (!existingProfile) throw new Error("Hero profile not found");
 
   if (existingProfile.cvCloudinaryUrl) {
     const publicId = extractPublicId(existingProfile.cvCloudinaryUrl);
@@ -128,4 +134,6 @@ export const deleteHeroProfileService = async (adminId: number, ipAddress: strin
     actionDetails: "Deleted the hero profile",
     ipAddress,
   });
+
+  return { deleted: true };
 };
