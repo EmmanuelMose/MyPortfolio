@@ -19,7 +19,9 @@ export const createResumeService = async (
   ipAddress: string
 ) => {
   const existing = await db.query.resume.findFirst();
-  if (existing) throw new Error("Resume already exists. Please use the update endpoint.");
+  if (existing) {
+    throw new Error("Resume already exists. Please use the update endpoint.");
+  }
 
   const [newResume] = await db
     .insert(resume)
@@ -34,7 +36,9 @@ export const createResumeService = async (
     userType: "admin",
     userIdentifier: adminId.toString(),
     actionType: "CREATE_RESUME",
-    actionDetails: "Created resume record",
+    actionDetails: `Created resume record${
+      data.fileCloudinaryUrl ? " (uploaded file)" : data.fileUrl ? " (external URL)" : ""
+    }`,
     ipAddress,
   });
 
@@ -59,12 +63,22 @@ export const updateResumeService = async (
     data.fileCloudinaryUrl !== existing.fileCloudinaryUrl
   ) {
     const publicId = extractPublicId(existing.fileCloudinaryUrl);
-    if (publicId) await deleteFromCloudinary(publicId);
+    if (publicId) {
+      try {
+        await deleteFromCloudinary(publicId);
+      } catch (e: any) {
+        console.error("Failed to delete old resume from Cloudinary:", e.message);
+      }
+    }
   }
 
   const updates: Record<string, any> = { updatedAt: new Date() };
-  if (data.fileCloudinaryUrl !== undefined) updates.fileCloudinaryUrl = data.fileCloudinaryUrl;
-  if (data.fileUrl !== undefined) updates.fileUrl = data.fileUrl;
+
+  if (data.fileCloudinaryUrl !== undefined) {
+    updates.fileCloudinaryUrl = data.fileCloudinaryUrl;
+    if (data.fileUrl === undefined) updates.fileUrl = "";
+  }
+  if (data.fileUrl !== undefined) updates.fileUrl = data.fileUrl ?? "";
   if (data.isActive !== undefined) updates.isActive = data.isActive;
 
   const [updated] = await db
@@ -73,11 +87,16 @@ export const updateResumeService = async (
     .where(eq(resume.id, existing.id))
     .returning();
 
+  const changes: string[] = [];
+  if (data.fileCloudinaryUrl !== undefined) changes.push("replaced file");
+  if (data.fileUrl !== undefined) changes.push("changed fileUrl");
+  if (data.isActive !== undefined) changes.push(`isActive=${data.isActive}`);
+
   await db.insert(activityLogs).values({
     userType: "admin",
     userIdentifier: adminId.toString(),
     actionType: "UPDATE_RESUME",
-    actionDetails: "Updated resume record",
+    actionDetails: `Updated resume: ${changes.join(", ") || "no-op"}`,
     ipAddress,
   });
 
@@ -90,7 +109,13 @@ export const deleteResumeService = async (adminId: number, ipAddress: string) =>
 
   if (existing.fileCloudinaryUrl) {
     const publicId = extractPublicId(existing.fileCloudinaryUrl);
-    if (publicId) await deleteFromCloudinary(publicId);
+    if (publicId) {
+      try {
+        await deleteFromCloudinary(publicId);
+      } catch (e: any) {
+        console.error("Failed to delete resume from Cloudinary:", e.message);
+      }
+    }
   }
 
   await db.delete(resume).where(eq(resume.id, existing.id));

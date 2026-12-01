@@ -28,6 +28,11 @@ resumeRouter.put(
   updateResumeController
 );
 
-resumeRouter.delete("/", authenticate, authorize("super_admin", "admin"), deleteResumeController);
+resumeRouter.delete(
+  "/",
+  authenticate,
+  authorize("super_admin", "admin"),
+  deleteResumeController
+);
 
 export default resumeRouter;
