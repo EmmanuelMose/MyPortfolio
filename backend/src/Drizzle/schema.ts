@@ -97,6 +97,24 @@ export const contact = pgTable("contact", {
   message: text("message").notNull(),
   contactMethod: varchar("contact_method", { length: 50 }).notNull(),
   status: varchar("status", { length: 20 }).default("pending").notNull(),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedByAdminId: integer("resolved_by_admin_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+export const contactMessages = pgTable("contact_messages", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id")
+    .notNull()
+    .references(() => contact.id, { onDelete: "cascade" }),
+  direction: varchar("direction", { length: 10 }).notNull(),
+  channel: varchar("channel", { length: 20 }).notNull(),
+  fromAddress: varchar("from_address", { length: 255 }).notNull(),
+  toAddress: varchar("to_address", { length: 255 }).notNull(),
+  subject: varchar("subject", { length: 255 }),
+  body: text("body").notNull(),
+  externalId: varchar("external_id", { length: 255 }),
+  deliveryStatus: varchar("delivery_status", { length: 30 }).default("sent").notNull(),
+  sentByAdminId: integer("sent_by_admin_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
