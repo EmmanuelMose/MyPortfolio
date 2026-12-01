@@ -1,6 +1,6 @@
 import db from "../Drizzle/db.js";
 import { setting, activityLogs } from "../Drizzle/schema.js";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 const PUBLIC_SETTING_KEYS = ["super_admin_whatsapp", "site_title", "footer_copyright"];
 
@@ -9,8 +9,10 @@ export const getAllSettingsService = async () => {
 };
 
 export const getPublicSettingsService = async () => {
-  const all = await db.query.setting.findMany();
-  return all.filter((s) => PUBLIC_SETTING_KEYS.includes(s.settingKey));
+  if (PUBLIC_SETTING_KEYS.length === 0) return [];
+  return await db.query.setting.findMany({
+    where: inArray(setting.settingKey, PUBLIC_SETTING_KEYS),
+  });
 };
 
 export const getSettingByKeyService = async (key: string) => {
@@ -27,6 +29,10 @@ export const upsertSettingService = async (
   adminId: number,
   ipAddress: string
 ) => {
+  const existing = await db.query.setting.findFirst({
+    where: eq(setting.settingKey, key),
+  });
+
   const [result] = await db
     .insert(setting)
     .values({ settingKey: key, settingValue: value })
@@ -39,8 +45,10 @@ export const upsertSettingService = async (
   await db.insert(activityLogs).values({
     userType: "super_admin",
     userIdentifier: adminId.toString(),
-    actionType: "UPSERT_SETTING",
-    actionDetails: `Upserted setting: ${key}`,
+    actionType: existing ? "UPDATE_SETTING" : "CREATE_SETTING",
+    actionDetails: existing
+      ? `Updated setting '${key}' from '${existing.settingValue}' to '${value}'`
+      : `Created setting '${key}' with value '${value}'`,
     ipAddress,
   });
 
@@ -52,9 +60,15 @@ export const bulkUpdateSettingsService = async (
   adminId: number,
   ipAddress: string
 ) => {
+  if (!settings || settings.length === 0) {
+    return [];
+  }
+
   const results = [];
+
   for (const item of settings) {
     if (!item.key || item.value === undefined) continue;
+
     const [result] = await db
       .insert(setting)
       .values({ settingKey: item.key, settingValue: String(item.value) })
@@ -63,6 +77,7 @@ export const bulkUpdateSettingsService = async (
         set: { settingValue: String(item.value) },
       })
       .returning();
+
     results.push(result);
   }
 
@@ -70,14 +85,20 @@ export const bulkUpdateSettingsService = async (
     userType: "super_admin",
     userIdentifier: adminId.toString(),
     actionType: "BULK_UPDATE_SETTINGS",
-    actionDetails: `Bulk updated ${results.length} settings`,
+    actionDetails: `Bulk updated ${results.length} settings: ${settings
+      .map((s) => s.key)
+      .join(", ")}`,
     ipAddress,
   });
 
   return results;
 };
 
-export const deleteSettingService = async (key: string, adminId: number, ipAddress: string) => {
+export const deleteSettingService = async (
+  key: string,
+  adminId: number,
+  ipAddress: string
+) => {
   const existing = await db.query.setting.findFirst({
     where: eq(setting.settingKey, key),
   });
@@ -90,7 +111,9 @@ export const deleteSettingService = async (key: string, adminId: number, ipAddre
     userType: "super_admin",
     userIdentifier: adminId.toString(),
     actionType: "DELETE_SETTING",
-    actionDetails: `Deleted setting: ${key}`,
+    actionDetails: `Deleted setting '${key}' (was '${existing.settingValue}')`,
     ipAddress,
   });
+
+  return { deleted: true, key };
 };

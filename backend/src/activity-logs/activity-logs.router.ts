@@ -11,8 +11,8 @@ import {
 
 const activityLogsRouter = Router();
 
-activityLogsRouter.get("/", authenticate, authorize("super_admin", "admin"), getLogsController);
-activityLogsRouter.get("/visitors", authenticate, authorize("super_admin", "admin"), getVisitorLogsController);
+activityLogsRouter.get("/", authenticate, authorize("super_admin"), getLogsController);
+activityLogsRouter.get("/visitors", authenticate, authorize("super_admin"), getVisitorLogsController);
 activityLogsRouter.get("/admins", authenticate, authorize("super_admin"), getAdminLogsController);
 activityLogsRouter.delete("/clear-all", authenticate, authorize("super_admin"), deleteAllLogsController);
 activityLogsRouter.get("/:id", authenticate, authorize("super_admin"), getLogByIdController);

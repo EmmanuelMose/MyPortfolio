@@ -3,7 +3,6 @@ import { activityLogs } from "../Drizzle/schema.js";
 import { eq, desc, ne } from "drizzle-orm";
 
 export const getLogsForRoleService = async (role: "super_admin" | "admin") => {
-  // Regular admins only see visitor logs; super_admin sees everything
   if (role === "admin") {
     return await db.query.activityLogs.findMany({
       where: eq(activityLogs.userType, "visitor"),
@@ -42,7 +41,6 @@ export const deleteLogService = async (id: number) => {
     where: eq(activityLogs.id, id),
   });
   if (!existing) throw new Error("Activity log not found");
-
   await db.delete(activityLogs).where(eq(activityLogs.id, id));
 };
 
