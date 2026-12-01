@@ -1,16 +1,16 @@
 import db from "../Drizzle/db.js";
 import { pictorials, activityLogs } from "../Drizzle/schema.js";
-import { eq, asc, and } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllPictorialsService = async () => {
-  return await db.query.pictorials.findMany({
+  return db.query.pictorials.findMany({
     orderBy: asc(pictorials.displayOrder),
   });
 };
 
 export const getPictorialsByCategoryService = async (category: string) => {
-  return await db.query.pictorials.findMany({
+  return db.query.pictorials.findMany({
     where: eq(pictorials.category, category),
     orderBy: asc(pictorials.displayOrder),
   });
@@ -77,14 +77,26 @@ export const updatePictorialService = async (
   });
   if (!existing) throw new Error("Pictorial not found");
 
-  if (data.imageCloudinaryUrl && existing.imageCloudinaryUrl && data.imageCloudinaryUrl !== existing.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existing.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existing.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existing.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.category !== undefined) updates.category = data.category;
+  if (data.title !== undefined) updates.title = data.title;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updated] = await db
     .update(pictorials)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(pictorials.id, id))
     .returning();
 
@@ -119,4 +131,6 @@ export const deletePictorialService = async (id: number, adminId: number, ipAddr
     actionDetails: `Deleted pictorial from category: ${existing.category}`,
     ipAddress,
   });
+
+  return { deleted: true, id, category: existing.category };
 };

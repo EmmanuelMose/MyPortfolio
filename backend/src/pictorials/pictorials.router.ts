@@ -32,6 +32,11 @@ pictorialsRouter.put(
   updatePictorialController
 );
 
-pictorialsRouter.delete("/:id", authenticate, authorize("super_admin", "admin"), deletePictorialController);
+pictorialsRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("super_admin", "admin"),
+  deletePictorialController
+);
 
 export default pictorialsRouter;
