@@ -4,7 +4,7 @@ import { eq, asc } from "drizzle-orm";
 import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
 
 export const getAllCommunityMomentsService = async () => {
-  return await db.query.communityMoments.findMany({
+  return db.query.communityMoments.findMany({
     orderBy: asc(communityMoments.displayOrder),
   });
 };
@@ -70,14 +70,26 @@ export const updateCommunityMomentService = async (
   });
   if (!existing) throw new Error("Community moment not found");
 
-  if (data.imageCloudinaryUrl && existing.imageCloudinaryUrl && data.imageCloudinaryUrl !== existing.imageCloudinaryUrl) {
+  if (
+    data.imageCloudinaryUrl &&
+    existing.imageCloudinaryUrl &&
+    data.imageCloudinaryUrl !== existing.imageCloudinaryUrl
+  ) {
     const publicId = extractPublicId(existing.imageCloudinaryUrl);
     if (publicId) await deleteFromCloudinary(publicId);
   }
 
+  const updates: Record<string, any> = { updatedAt: new Date() };
+  if (data.title !== undefined) updates.title = data.title;
+  if (data.description !== undefined) updates.description = data.description;
+  if (data.dateOfEvent !== undefined) updates.dateOfEvent = data.dateOfEvent;
+  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
+  if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
+
   const [updated] = await db
     .update(communityMoments)
-    .set({ ...data, updatedAt: new Date() })
+    .set(updates)
     .where(eq(communityMoments.id, id))
     .returning();
 
@@ -112,4 +124,6 @@ export const deleteCommunityMomentService = async (id: number, adminId: number, 
     actionDetails: `Deleted community moment: ${existing.title}`,
     ipAddress,
   });
+
+  return { deleted: true, title: existing.title };
 };

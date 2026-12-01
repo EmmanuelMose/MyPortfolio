@@ -30,6 +30,11 @@ communityMomentsRouter.put(
   updateCommunityMomentController
 );
 
-communityMomentsRouter.delete("/:id", authenticate, authorize("super_admin", "admin"), deleteCommunityMomentController);
+communityMomentsRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("super_admin", "admin"),
+  deleteCommunityMomentController
+);
 
 export default communityMomentsRouter;
