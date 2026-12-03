@@ -1,4 +1,5 @@
 import cloudinary, { CloudinaryUploadResult, CloudinaryDeleteResult } from "./cloudinary.js";
+import type { Response } from "express";
 
 const sanitizeFilename = (name: string): string => {
   const cleaned = name.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "");
@@ -47,22 +48,13 @@ export const uploadToCloudinary = (
       uploadOptions.public_id = needsExtInPublicId && ext ? `${unique}${ext}` : unique;
     }
 
-    if (options?.transformation) {
-      uploadOptions.transformation = options.transformation;
-    }
-
-    if (options?.quality) {
-      uploadOptions.quality = options.quality;
-    }
-
+    if (options?.transformation) uploadOptions.transformation = options.transformation;
+    if (options?.quality) uploadOptions.quality = options.quality;
     if (options?.width && options?.height) {
       uploadOptions.width = options.width;
       uploadOptions.height = options.height;
     }
-
-    if (options?.crop) {
-      uploadOptions.crop = options.crop;
-    }
+    if (options?.crop) uploadOptions.crop = options.crop;
 
     const uploadStream = cloudinary.uploader.upload_stream(
       uploadOptions,
@@ -108,10 +100,7 @@ export const deleteFromCloudinary = (publicId: string): Promise<CloudinaryDelete
       if (error) {
         reject(error);
       } else {
-        resolve({
-          result: result.result,
-          publicId,
-        });
+        resolve({ result: result.result, publicId });
       }
     });
   });
@@ -126,10 +115,7 @@ export const deleteMultipleFromCloudinary = async (publicIds: string[]): Promise
         results.push(result);
       } catch (error) {
         console.error(`Failed to delete ${publicId}:`, error);
-        results.push({
-          result: "error",
-          publicId,
-        });
+        results.push({ result: "error", publicId });
       }
     }
   }
@@ -149,6 +135,52 @@ export const extractPublicId = (url: string): string => {
   } catch {
     return "";
   }
+};
+
+export const streamCloudinaryFile = async (
+  res: Response,
+  secureUrl: string,
+  downloadName: string
+): Promise<void> => {
+  if (!secureUrl) {
+    res.status(404).json({ success: false, message: "File not available" });
+    return;
+  }
+
+  const isPdf = /\.pdf(\?|$)/i.test(secureUrl);
+  const resourceType: "image" | "raw" = isPdf ? "image" : "raw";
+
+  const publicIdWithExt = extractPublicId(secureUrl);
+  const lastDot = publicIdWithExt.lastIndexOf(".");
+  const publicId = lastDot === -1 ? publicIdWithExt : publicIdWithExt.slice(0, lastDot);
+  const format = lastDot === -1 ? "pdf" : publicIdWithExt.slice(lastDot + 1);
+
+  const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: resourceType,
+    type: "upload",
+    attachment: true,
+  });
+
+  const upstream = await fetch(signedUrl);
+  if (!upstream.ok || !upstream.body) {
+    res.status(502).json({ success: false, message: "Failed to fetch file from storage" });
+    return;
+  }
+
+  const contentType =
+    upstream.headers.get("content-type") ||
+    (isPdf ? "application/pdf" : "application/octet-stream");
+
+  const safeName = downloadName.replace(/[^\w.\-]/g, "_") || "download";
+  const buffer = Buffer.from(await upstream.arrayBuffer());
+
+  res.setHeader("Content-Type", contentType);
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`
+  );
+  res.setHeader("Content-Length", String(buffer.length));
+  res.end(buffer);
 };
 
 export type { CloudinaryUploadResult, CloudinaryDeleteResult };

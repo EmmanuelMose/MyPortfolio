@@ -6,11 +6,19 @@ import {
   createResumeController,
   updateResumeController,
   deleteResumeController,
+  downloadResumeController,
 } from "./resume.controller.js";
 
 const resumeRouter = Router();
 
 resumeRouter.get("/", getResumeController);
+
+resumeRouter.get(
+  "/download",
+  authenticate,
+  authorize("super_admin"),
+  downloadResumeController
+);
 
 resumeRouter.post(
   "/",

@@ -6,7 +6,7 @@ import {
   updateResumeService,
   deleteResumeService,
 } from "./resume.service.js";
-import { uploadFile } from "../utils/cloudinaryUpload.js";
+import { uploadFile, streamCloudinaryFile } from "../utils/cloudinaryUpload.js";
 
 const URL_REGEX = /^https?:\/\/.+/i;
 
@@ -29,9 +29,7 @@ export const getResumeController = async (_req: Request, res: Response) => {
     const found = await getResumeService();
     res.json({ success: true, data: found });
   } catch (error: any) {
-    res
-      .status(404)
-      .json({ success: false, message: error.message || "Resume not found" });
+    res.status(404).json({ success: false, message: error.message || "Resume not found" });
   }
 };
 
@@ -41,9 +39,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
 
     if (fileUrl !== undefined && fileUrl !== null && String(fileUrl).trim() !== "") {
       if (!URL_REGEX.test(String(fileUrl).trim())) {
-        return res
-          .status(400)
-          .json({ success: false, message: "fileUrl must be a valid URL (http/https)" });
+        return res.status(400).json({ success: false, message: "fileUrl must be a valid URL (http/https)" });
       }
     }
 
@@ -51,14 +47,13 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
 
     if (req.file) {
       if (!isPdfOrDocMime(req.file.mimetype)) {
-        return res.status(400).json({
-          success: false,
-          message: "Resume must be a PDF, DOC, or DOCX file",
-        });
+        return res.status(400).json({ success: false, message: "Resume must be a PDF, DOC, or DOCX file" });
       }
 
+      const isPdf = req.file.mimetype === "application/pdf";
+
       const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", {
-        resourceType: "raw",
+        resourceType: isPdf ? "image" : "raw",
         originalFilename: req.file.originalname,
       });
       fileCloudinaryUrl = uploadResult.secureUrl;
@@ -89,9 +84,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
       message: "Resume created successfully",
     });
   } catch (error: any) {
-    return res
-      .status(400)
-      .json({ success: false, message: error.message || "Failed to create resume" });
+    return res.status(400).json({ success: false, message: error.message || "Failed to create resume" });
   }
 };
 
@@ -101,9 +94,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
 
     if (fileUrl !== undefined && fileUrl !== null && String(fileUrl).trim() !== "") {
       if (!URL_REGEX.test(String(fileUrl).trim())) {
-        return res
-          .status(400)
-          .json({ success: false, message: "fileUrl must be a valid URL (http/https)" });
+        return res.status(400).json({ success: false, message: "fileUrl must be a valid URL (http/https)" });
       }
     }
 
@@ -111,14 +102,13 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
 
     if (req.file) {
       if (!isPdfOrDocMime(req.file.mimetype)) {
-        return res.status(400).json({
-          success: false,
-          message: "Resume must be a PDF, DOC, or DOCX file",
-        });
+        return res.status(400).json({ success: false, message: "Resume must be a PDF, DOC, or DOCX file" });
       }
 
+      const isPdf = req.file.mimetype === "application/pdf";
+
       const uploadResult = await uploadFile(req.file.buffer, "myportfolio/resume", {
-        resourceType: "raw",
+        resourceType: isPdf ? "image" : "raw",
         originalFilename: req.file.originalname,
       });
       fileCloudinaryUrl = uploadResult.secureUrl;
@@ -155,9 +145,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
       message: "Resume updated successfully",
     });
   } catch (error: any) {
-    return res
-      .status(400)
-      .json({ success: false, message: error.message || "Failed to update resume" });
+    return res.status(400).json({ success: false, message: error.message || "Failed to update resume" });
   }
 };
 
@@ -166,8 +154,40 @@ export const deleteResumeController = async (req: AuthRequest, res: Response) =>
     await deleteResumeService(req.user!.id, req.ip || "unknown");
     return res.json({ success: true, message: "Resume deleted successfully" });
   } catch (error: any) {
-    return res
-      .status(400)
-      .json({ success: false, message: error.message || "Failed to delete resume" });
+    return res.status(400).json({ success: false, message: error.message || "Failed to delete resume" });
+  }
+};
+
+export const downloadResumeController = async (req: AuthRequest, res: Response) => {
+  try {
+    const record = await getResumeService();
+    const url = record.fileCloudinaryUrl || record.fileUrl || "";
+
+    if (!url) {
+      return res.status(404).json({ success: false, message: "Resume file not uploaded" });
+    }
+
+    let originalName = "Resume.pdf";
+    if (url.includes("res.cloudinary.com")) {
+      const raw = url.split("?")[0].split("/").pop();
+      if (raw) {
+        const decoded = decodeURIComponent(raw);
+        if (decoded.includes(".")) originalName = decoded;
+      }
+      await streamCloudinaryFile(res, url, originalName);
+    } else {
+      const ext = (url.split("?")[0].split(".").pop() || "pdf").toLowerCase();
+      originalName = `Resume_${record.id}.${ext}`;
+      const upstream = await fetch(url);
+      if (!upstream.ok || !upstream.body) {
+        return res.status(502).json({ success: false, message: "Failed to fetch resume" });
+      }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${originalName}"`);
+      res.end(buffer);
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || "Download failed" });
   }
 };

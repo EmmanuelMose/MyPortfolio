@@ -6,11 +6,19 @@ import {
   createHeroProfileController,
   updateHeroProfileController,
   deleteHeroProfileController,
+  downloadHeroCvController,
 } from "./hero-profile.controller.js";
 
 const heroProfileRouter = Router();
 
 heroProfileRouter.get("/", getHeroProfileController);
+
+heroProfileRouter.get(
+  "/download-cv",
+  authenticate,
+  authorize("super_admin"),
+  downloadHeroCvController
+);
 
 heroProfileRouter.post(
   "/",

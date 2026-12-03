@@ -6,13 +6,13 @@ import {
   updateHeroProfileService,
   deleteHeroProfileService,
 } from "./hero-profile.service.js";
-import { uploadFile } from "../utils/cloudinaryUpload.js";
+import { uploadFile, streamCloudinaryFile } from "../utils/cloudinaryUpload.js";
 
-const pickResourceType = (mimetype: string): "image" | "raw" => {
-  if (mimetype === "application/pdf") return "raw";
-  if (mimetype.startsWith("image/")) return "image";
-  return "raw";
-};
+const isPdfOrDocMime = (mimetype: string): boolean =>
+  mimetype === "application/pdf" ||
+  mimetype === "application/msword" ||
+  mimetype ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export const getHeroProfileController = async (_req: Request, res: Response) => {
   try {
@@ -30,62 +30,74 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
     if (!fullName || !greeting || !bio) {
       return res.status(400).json({
         success: false,
-        message: "fullName, greeting, and bio are required",
+        message: "fullName, greeting and bio are required",
       });
     }
 
-    if (fullName.trim().length < 2) {
-      return res.status(400).json({ success: false, message: "Full name is too short" });
-    }
-
-    if (bio.trim().length < 20) {
-      return res.status(400).json({ success: false, message: "Bio should be at least 20 characters" });
+    if (String(bio).trim().length < 20) {
+      return res.status(400).json({
+        success: false,
+        message: "Bio should be at least 20 characters",
+      });
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    let cvCloudinaryUrl: string | null = null;
-    let profileImageCloudinaryUrl: string | null = null;
+    const cvFile = files?.cvFile?.[0];
+    const profileImageFile = files?.profileImageFile?.[0];
 
-    if (files && files["cvFile"] && files["cvFile"][0]) {
-      const cvFile = files["cvFile"][0];
-      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-      if (!allowed.includes(cvFile.mimetype)) {
-        return res.status(400).json({ success: false, message: "CV must be a PDF or Word document" });
+    let cvCloudinaryUrl: string | null = null;
+    if (cvFile) {
+      if (!isPdfOrDocMime(cvFile.mimetype)) {
+        return res.status(400).json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
       }
-      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", {
-        resourceType: pickResourceType(cvFile.mimetype),
+      const isPdf = cvFile.mimetype === "application/pdf";
+      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/hero-cv", {
+        resourceType: isPdf ? "image" : "raw",
+        originalFilename: cvFile.originalname,
       });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
-    if (files && files["profileImageFile"] && files["profileImageFile"][0]) {
-      const profileFile = files["profileImageFile"][0];
-      if (!profileFile.mimetype.startsWith("image/")) {
-        return res.status(400).json({ success: false, message: "Profile file must be an image" });
-      }
-      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", {
+    let profileImageCloudinaryUrl: string | null = null;
+    if (profileImageFile) {
+      const uploadResult = await uploadFile(profileImageFile.buffer, "myportfolio/hero-profile", {
         resourceType: "image",
+        originalFilename: profileImageFile.originalname,
       });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
 
+    if (!cvCloudinaryUrl && (!cvUploadUrl || String(cvUploadUrl).trim() === "")) {
+      return res.status(400).json({
+        success: false,
+        message: "Upload a CV file or provide a valid cvUploadUrl",
+      });
+    }
+
     const newProfile = await createHeroProfileService(
       {
-        fullName,
-        greeting,
-        bio,
+        fullName: String(fullName).trim(),
+        greeting: String(greeting).trim(),
+        bio: String(bio).trim(),
         cvCloudinaryUrl,
-        cvUploadUrl: cvUploadUrl || null,
+        cvUploadUrl: cvUploadUrl ? String(cvUploadUrl).trim() : null,
         profileImageCloudinaryUrl,
-        profileImageUrl: profileImageUrl || null,
+        profileImageUrl: profileImageUrl ? String(profileImageUrl).trim() : null,
       },
       req.user!.id,
       req.ip || "unknown"
     );
 
-    res.status(201).json({ success: true, data: newProfile, message: "Hero profile created successfully" });
+    res.status(201).json({
+      success: true,
+      data: newProfile,
+      message: "Hero profile created successfully",
+    });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to create hero profile" });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to create hero profile",
+    });
   }
 };
 
@@ -93,58 +105,68 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
   try {
     const { fullName, greeting, bio, cvUploadUrl, profileImageUrl } = req.body;
 
-    if (fullName !== undefined && fullName.trim().length < 2) {
-      return res.status(400).json({ success: false, message: "Full name is too short" });
-    }
-
-    if (bio !== undefined && bio.trim().length < 20) {
-      return res.status(400).json({ success: false, message: "Bio should be at least 20 characters" });
+    if (bio !== undefined && String(bio).trim().length < 20) {
+      return res.status(400).json({
+        success: false,
+        message: "Bio should be at least 20 characters",
+      });
     }
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    let cvCloudinaryUrl: string | undefined = undefined;
-    let profileImageCloudinaryUrl: string | undefined = undefined;
+    const cvFile = files?.cvFile?.[0];
+    const profileImageFile = files?.profileImageFile?.[0];
 
-    if (files && files["cvFile"] && files["cvFile"][0]) {
-      const cvFile = files["cvFile"][0];
-      const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-      if (!allowed.includes(cvFile.mimetype)) {
-        return res.status(400).json({ success: false, message: "CV must be a PDF or Word document" });
+    let cvCloudinaryUrl: string | undefined = undefined;
+    if (cvFile) {
+      if (!isPdfOrDocMime(cvFile.mimetype)) {
+        return res.status(400).json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
       }
-      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/cv", {
-        resourceType: pickResourceType(cvFile.mimetype),
+      const isPdf = cvFile.mimetype === "application/pdf";
+      const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/hero-cv", {
+        resourceType: isPdf ? "image" : "raw",
+        originalFilename: cvFile.originalname,
       });
       cvCloudinaryUrl = uploadResult.secureUrl;
     }
 
-    if (files && files["profileImageFile"] && files["profileImageFile"][0]) {
-      const profileFile = files["profileImageFile"][0];
-      if (!profileFile.mimetype.startsWith("image/")) {
-        return res.status(400).json({ success: false, message: "Profile file must be an image" });
-      }
-      const uploadResult = await uploadFile(profileFile.buffer, "myportfolio/profile", {
+    let profileImageCloudinaryUrl: string | undefined = undefined;
+    if (profileImageFile) {
+      const uploadResult = await uploadFile(profileImageFile.buffer, "myportfolio/hero-profile", {
         resourceType: "image",
+        originalFilename: profileImageFile.originalname,
       });
       profileImageCloudinaryUrl = uploadResult.secureUrl;
     }
 
     const updatedProfile = await updateHeroProfileService(
       {
-        fullName,
-        greeting,
-        bio,
+        fullName: fullName !== undefined ? String(fullName).trim() : undefined,
+        greeting: greeting !== undefined ? String(greeting).trim() : undefined,
+        bio: bio !== undefined ? String(bio).trim() : undefined,
         cvCloudinaryUrl,
-        cvUploadUrl,
+        cvUploadUrl: cvUploadUrl !== undefined ? (cvUploadUrl ? String(cvUploadUrl).trim() : null) : undefined,
         profileImageCloudinaryUrl,
-        profileImageUrl,
+        profileImageUrl:
+          profileImageUrl !== undefined
+            ? profileImageUrl
+              ? String(profileImageUrl).trim()
+              : null
+            : undefined,
       },
       req.user!.id,
       req.ip || "unknown"
     );
 
-    res.json({ success: true, data: updatedProfile, message: "Hero profile updated successfully" });
+    res.json({
+      success: true,
+      data: updatedProfile,
+      message: "Hero profile updated successfully",
+    });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to update hero profile" });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to update hero profile",
+    });
   }
 };
 
@@ -153,6 +175,41 @@ export const deleteHeroProfileController = async (req: AuthRequest, res: Respons
     await deleteHeroProfileService(req.user!.id, req.ip || "unknown");
     res.json({ success: true, message: "Hero profile deleted successfully" });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to delete hero profile" });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed to delete hero profile",
+    });
+  }
+};
+
+export const downloadHeroCvController = async (req: AuthRequest, res: Response) => {
+  try {
+    const profile = await getHeroProfileService();
+    const url = profile.cvCloudinaryUrl || profile.cvUploadUrl || "";
+
+    if (!url) {
+      return res.status(404).json({ success: false, message: "CV not uploaded" });
+    }
+
+    const baseName = profile.fullName
+      ? profile.fullName.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "")
+      : "CV";
+
+    const ext = (url.split("?")[0].split(".").pop() || "pdf").toLowerCase();
+
+    if (url.includes("res.cloudinary.com")) {
+      await streamCloudinaryFile(res, url, `${baseName}_CV.${ext}`);
+    } else {
+      const upstream = await fetch(url);
+      if (!upstream.ok || !upstream.body) {
+        return res.status(502).json({ success: false, message: "Failed to fetch CV" });
+      }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${baseName}_CV.${ext}"`);
+      res.end(buffer);
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || "Download failed" });
   }
 };

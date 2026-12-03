@@ -10,18 +10,12 @@ export const getResumeService = async () => {
 };
 
 export const createResumeService = async (
-  data: {
-    fileCloudinaryUrl?: string | null;
-    fileUrl?: string | null;
-    isActive?: boolean;
-  },
+  data: { fileCloudinaryUrl?: string | null; fileUrl?: string | null; isActive?: boolean },
   adminId: number,
   ipAddress: string
 ) => {
   const existing = await db.query.resume.findFirst();
-  if (existing) {
-    throw new Error("Resume already exists. Please use the update endpoint.");
-  }
+  if (existing) throw new Error("Resume already exists. Please use the update endpoint.");
 
   const [newResume] = await db
     .insert(resume)
@@ -46,11 +40,7 @@ export const createResumeService = async (
 };
 
 export const updateResumeService = async (
-  data: {
-    fileCloudinaryUrl?: string | null;
-    fileUrl?: string | null;
-    isActive?: boolean;
-  },
+  data: { fileCloudinaryUrl?: string | null; fileUrl?: string | null; isActive?: boolean },
   adminId: number,
   ipAddress: string
 ) => {
@@ -87,16 +77,11 @@ export const updateResumeService = async (
     .where(eq(resume.id, existing.id))
     .returning();
 
-  const changes: string[] = [];
-  if (data.fileCloudinaryUrl !== undefined) changes.push("replaced file");
-  if (data.fileUrl !== undefined) changes.push("changed fileUrl");
-  if (data.isActive !== undefined) changes.push(`isActive=${data.isActive}`);
-
   await db.insert(activityLogs).values({
     userType: "admin",
     userIdentifier: adminId.toString(),
     actionType: "UPDATE_RESUME",
-    actionDetails: `Updated resume: ${changes.join(", ") || "no-op"}`,
+    actionDetails: "Updated resume",
     ipAddress,
   });
 

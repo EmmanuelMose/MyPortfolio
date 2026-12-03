@@ -23,9 +23,7 @@ export const createHeroProfileService = async (
   ipAddress: string
 ) => {
   const existingProfile = await db.query.heroProfile.findFirst();
-  if (existingProfile) {
-    throw new Error("Hero profile already exists. Please use the update endpoint.");
-  }
+  if (existingProfile) throw new Error("Hero profile already exists. Please use the update endpoint.");
 
   const [newProfile] = await db
     .insert(heroProfile)
