@@ -12,6 +12,7 @@ export interface AuthRequest extends Request {
     email: string;
     role: "super_admin" | "admin";
     canApproveDownloads: boolean;
+    totpVerified?: boolean;
   };
 }
 
@@ -22,7 +23,6 @@ export const authenticate = async (
 ) => {
   try {
     const authHeader = req.headers.authorization;
-
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ success: false, message: "No token provided" });
     }
@@ -34,18 +34,39 @@ export const authenticate = async (
         id: number;
         email: string;
         role: "super_admin" | "admin";
+        totpVerified?: boolean;
+        purpose?: string;
       };
+
+      if (decoded.purpose === "totp_pending") {
+        return res.status(401).json({
+          success: false,
+          message: "TOTP verification required",
+          code: "TOTP_REQUIRED",
+        });
+      }
 
       if (decoded.id === 0) {
         if (!process.env.SUPER_ADMIN_EMAIL || decoded.email !== process.env.SUPER_ADMIN_EMAIL) {
           return res.status(401).json({ success: false, message: "Invalid or expired token" });
         }
+
         req.user = {
           id: 0,
           email: process.env.SUPER_ADMIN_EMAIL,
           role: "super_admin",
           canApproveDownloads: true,
+          totpVerified: decoded.totpVerified,
         };
+
+        if (process.env.SUPER_ADMIN_TOTP_ENABLED === "true" && !decoded.totpVerified) {
+          return res.status(401).json({
+            success: false,
+            message: "TOTP verification required",
+            code: "TOTP_REQUIRED",
+          });
+        }
+
         return next();
       }
 
@@ -71,11 +92,15 @@ export const authenticate = async (
       next();
     } catch (jwtError: any) {
       if (jwtError.name === "TokenExpiredError") {
-        return res.status(401).json({ success: false, message: "Session expired. Please sign in again.", code: "SESSION_EXPIRED" });
+        return res.status(401).json({
+          success: false,
+          message: "Session expired. Please sign in again.",
+          code: "SESSION_EXPIRED",
+        });
       }
       return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
-  } catch (error) {
+  } catch {
     return res.status(401).json({ success: false, message: "Authentication failed" });
   }
 };
