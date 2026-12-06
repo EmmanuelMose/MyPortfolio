@@ -37,31 +37,42 @@ const logActivity = async (
 const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#eef2f6;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eef2f6;padding:40px 16px;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+</head>
+<body style="margin:0;padding:0;background-color:#eef2f6;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eef2f6;padding:48px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.08);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 12px 48px rgba(15,23,42,0.10),0 2px 8px rgba(15,23,42,0.04);">
           <tr>
-            <td style="background:linear-gradient(135deg,#0f9d58 0%,#42e642 50%,#8ef58e 100%);padding:36px 32px;text-align:center;">
-              <h1 style="margin:0;color:#0a2e0a;font-size:22px;font-weight:800;letter-spacing:-0.3px;">${title}</h1>
-              <p style="margin:8px 0 0;color:#1a4d1a;font-size:13px;font-weight:500;">${subtitle}</p>
+            <td style="background:linear-gradient(135deg,#0f9d58 0%,#42e642 55%,#8ef58e 100%);padding:44px 40px 38px;text-align:center;position:relative;">
+              <div style="display:inline-block;padding:8px 16px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);border-radius:999px;margin-bottom:18px;">
+                <span style="color:#0a2e0a;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">Emmanuel Guru Portfolio</span>
+              </div>
+              <h1 style="margin:0;color:#0a2e0a;font-size:26px;font-weight:800;letter-spacing:-0.5px;line-height:1.25;">${title}</h1>
+              <p style="margin:10px 0 0;color:#14532d;font-size:14px;font-weight:500;line-height:1.55;">${subtitle}</p>
             </td>
           </tr>
           <tr>
-            <td style="padding:36px 32px;color:#1f2937;font-size:15px;line-height:1.75;">
+            <td style="padding:40px 40px 32px;color:#1f2937;font-size:15px;line-height:1.75;">
               ${bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="background:#f8fafc;padding:24px 32px;border-top:1px solid #e5e7eb;text-align:center;">
-              <p style="margin:0;color:#64748b;font-size:12px;line-height:1.5;">Emmanuel Guru Portfolio Admin</p>
-              <p style="margin:6px 0 0;color:#94a3b8;font-size:11px;">This is an automated message. Please do not reply directly.</p>
+            <td style="background:#f8fafc;padding:28px 40px;border-top:1px solid #e5e7eb;text-align:center;">
+              <p style="margin:0;color:#0f9d58;font-size:13px;font-weight:700;letter-spacing:0.3px;">Emmanuel Guru Portfolio Admin</p>
+              <p style="margin:8px 0 0;color:#64748b;font-size:12px;line-height:1.55;">Automated security &amp; account notification</p>
+              <p style="margin:6px 0 0;color:#94a3b8;font-size:11px;line-height:1.55;">Please do not reply directly to this message.</p>
+              <div style="margin:18px auto 0;max-width:280px;border-top:1px dashed #cbd5e1;"></div>
+              <p style="margin:14px 0 0;color:#94a3b8;font-size:11px;line-height:1.55;">© ${new Date().getFullYear()} Emmanuel Guru Portfolio<br/>All rights reserved.</p>
             </td>
           </tr>
         </table>
-        <p style="margin:24px 0 0;color:#94a3b8;font-size:11px;">© ${new Date().getFullYear()} Emmanuel Guru Portfolio. All rights reserved.</p>
+        <p style="margin:24px 0 0;color:#94a3b8;font-size:11px;letter-spacing:0.3px;">This email was sent because of activity on your admin account.</p>
       </td>
     </tr>
   </table>
@@ -70,30 +81,34 @@ const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
 `;
 
 const infoCard = (content: string, accent: string = "#0f9d58") => `
-  <div style="background:#f8fafc;border-left:4px solid ${accent};border-radius:10px;padding:20px 24px;margin:20px 0;">
+  <div style="background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);border-left:4px solid ${accent};border-radius:12px;padding:20px 24px;margin:22px 0;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
     ${content}
   </div>
 `;
 
 const codeBox = (code: string) => `
-  <div style="background:linear-gradient(135deg,#f0f4ff 0%,#e8f0fe 100%);border:2px dashed #4285f4;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
-    <p style="margin:0 0 12px;color:#5f6368;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Your Verification Code</p>
-    <div style="font-size:38px;letter-spacing:12px;font-weight:800;color:#1a73e8;font-family:'Courier New',monospace;margin:0;">${code}</div>
-    <p style="margin:12px 0 0;color:#80868b;font-size:12px;">This code expires in 15 minutes</p>
+  <div style="background:linear-gradient(135deg,#f0f4ff 0%,#e0e7ff 100%);border:2px dashed #4285f4;border-radius:16px;padding:32px 24px;text-align:center;margin:28px 0;box-shadow:0 4px 20px rgba(66,133,244,0.15);">
+    <div style="display:inline-block;padding:5px 14px;background:#ffffff;border-radius:999px;margin-bottom:16px;">
+      <span style="color:#1a73e8;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">Verification Code</span>
+    </div>
+    <div style="font-size:44px;letter-spacing:14px;font-weight:800;color:#1a73e8;font-family:'Courier New',monospace;margin:0;text-indent:14px;">${code}</div>
+    <p style="margin:16px 0 0;color:#5f6368;font-size:12px;font-weight:500;">This code expires in <strong style="color:#1a73e8;">15 minutes</strong></p>
   </div>
 `;
 
 const otpCodeBox = (code: string, label: string) => `
-  <div style="background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border:2px dashed #10b981;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
-    <p style="margin:0 0 12px;color:#065f46;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">${label}</p>
-    <div style="font-size:38px;letter-spacing:12px;font-weight:800;color:#047857;font-family:'Courier New',monospace;margin:0;">${code}</div>
-    <p style="margin:12px 0 0;color:#065f46;font-size:12px;">This code expires in 5 minutes</p>
+  <div style="background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border:2px dashed #10b981;border-radius:16px;padding:32px 24px;text-align:center;margin:28px 0;box-shadow:0 4px 20px rgba(16,185,129,0.15);">
+    <div style="display:inline-block;padding:5px 14px;background:#ffffff;border-radius:999px;margin-bottom:16px;">
+      <span style="color:#047857;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">${label}</span>
+    </div>
+    <div style="font-size:44px;letter-spacing:14px;font-weight:800;color:#047857;font-family:'Courier New',monospace;margin:0;text-indent:14px;">${code}</div>
+    <p style="margin:16px 0 0;color:#065f46;font-size:12px;font-weight:500;">This code expires in <strong style="color:#047857;">5 minutes</strong></p>
   </div>
 `;
 
 const actionButton = (href: string, label: string) => `
-  <div style="text-align:center;margin:28px 0;">
-    <a href="${href}" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#0f9d58 0%,#42e642 100%);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;border-radius:10px;box-shadow:0 4px 14px rgba(15,157,88,0.35);">${label}</a>
+  <div style="text-align:center;margin:32px 0;">
+    <a href="${href}" style="display:inline-block;padding:15px 40px;background:linear-gradient(135deg,#0f9d58 0%,#42e642 100%);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;border-radius:12px;box-shadow:0 6px 20px rgba(15,157,88,0.35);letter-spacing:0.3px;">${label}</a>
   </div>
 `;
 
@@ -102,12 +117,12 @@ const detailsTable = (rows: Record<string, any>) => {
     .map(
       ([k, v]) =>
         `<tr>
-          <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;width:40%;">${k}</td>
-          <td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;">${v ?? "N/A"}</td>
+          <td style="padding:14px 18px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;width:40%;vertical-align:top;">${k}</td>
+          <td style="padding:14px 18px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;vertical-align:top;word-break:break-word;">${v ?? "N/A"}</td>
         </tr>`
     )
     .join("");
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;background:#f8fafc;border-radius:12px;overflow:hidden;margin:20px 0;"><tbody>${body}</tbody></table>`;
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;background:#f8fafc;border-radius:14px;overflow:hidden;margin:22px 0;border:1px solid #e5e7eb;box-shadow:0 2px 8px rgba(15,23,42,0.04);"><tbody>${body}</tbody></table>`;
 };
 
 const superAdminName = () => {
@@ -127,10 +142,13 @@ const notifySuperAdmin = async (
     "Super Admin Notification",
     subject,
     `
-      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-      <p style="margin:0 0 16px;color:#475569;">${description}</p>
+      <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
+      <p style="margin:0 0 20px;color:#475569;">${description}</p>
       ${detailsTable(details)}
-      <p style="margin:20px 0 0;color:#94a3b8;font-size:12px;">This is an automated notification from the Portfolio Admin System.</p>
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 18px;margin:24px 0 0;">
+        <p style="margin:0;color:#92400e;font-size:12px;line-height:1.6;"><strong>Note:</strong> This is an automated notification. No action is required unless the activity looks unfamiliar.</p>
+      </div>
+      <p style="margin:20px 0 0;color:#94a3b8;font-size:12px;">Sent from the Portfolio Admin System.</p>
     `
   );
   try {
@@ -230,10 +248,12 @@ export const registerService = async (data: {
     "Verify Your Admin Account",
     "One step away from joining the team",
     `
-      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${firstName}</strong>,</p>
+      <p style="margin:0 0 18px;">Hi <strong style="color:#0f9d58;">${firstName}</strong>,</p>
       <p style="margin:0 0 16px;color:#475569;">Welcome aboard. Please verify your email address to activate your admin account and start managing the portfolio.</p>
       ${codeBox(verificationCode)}
-      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security tip:</strong> Never share this code with anyone. Our team will never ask for it.</p>`, "#f59e0b")}
+      ${infoCard(`<p style="margin:0 0 8px;color:#1f2937;font-size:14px;font-weight:700;">What happens next:</p><ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;line-height:1.8;"><li>Enter the code above on the verification screen</li><li>Your account becomes active immediately</li><li>You can then sign in to the admin dashboard</li></ul>`)}
+      ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Security tip:</strong> Never share this code with anyone. Our team will never ask for it.</p>`, "#f59e0b")}
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">If you didn't request this account, you can safely ignore this email — the code will expire automatically.</p>
     `
   );
 
@@ -303,11 +323,12 @@ export const verifyAccountService = async (email: string, code: string) => {
     "Welcome to the Admin Panel",
     "Your account is now active",
     `
-      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
-      <p style="margin:0 0 16px;color:#475569;">Great news. Your email has been <strong style="color:#0f9d58;">successfully verified</strong>. Your admin account is now active and ready to use.</p>
-      ${infoCard(`<p style="margin:0 0 8px;color:#1f2937;font-size:14px;font-weight:600;">What you can do now:</p><ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;"><li>Manage portfolio content</li><li>Review and approve download requests</li><li>Update your profile settings</li></ul>`)}
+      <p style="margin:0 0 18px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Great news — your email has been <strong style="color:#0f9d58;">successfully verified</strong>. Your admin account is now active and ready to use.</p>
+      ${infoCard(`<p style="margin:0 0 10px;color:#1f2937;font-size:14px;font-weight:700;">What you can do now:</p><ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;line-height:1.9;"><li>Manage portfolio content (projects, education, experience)</li><li>Review and approve download requests</li><li>Update your profile settings</li><li>Access your admin dashboard anytime</li></ul>`)}
       ${actionButton(loginLink, "Sign In to Dashboard")}
-      <p style="margin:16px 0 0;color:#94a3b8;font-size:12px;text-align:center;">Or copy this link: <a href="${loginLink}" style="color:#4285f4;word-break:break-all;">${loginLink}</a></p>
+      <p style="margin:16px 0 0;color:#94a3b8;font-size:12px;text-align:center;line-height:1.6;">Or copy this link: <a href="${loginLink}" style="color:#4285f4;word-break:break-all;">${loginLink}</a></p>
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">If you did not create this account, please contact the Super Admin immediately.</p>
     `
   );
 
@@ -507,10 +528,11 @@ export const sendOtpForTotpLoginService = async (
       "Super Admin Login OTP",
       "Second step of two-factor authentication",
       `
-        <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
+        <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
         <p style="margin:0 0 16px;color:#475569;">Your authenticator code was accepted. Enter the code below to finish signing in.</p>
         ${otpCodeBox(code, "Login OTP")}
-        ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security notice:</strong> Never share this code with anyone.</p>`, "#f59e0b")}
+        ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Security notice:</strong> Never share this code with anyone. If you didn't attempt to sign in, secure your account immediately.</p>`, "#f59e0b")}
+        <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">After entering this code, you will be signed in and redirected to the admin dashboard.</p>
       `
     );
     await sendEmail(
@@ -655,10 +677,11 @@ export const sendSuperAdminEmailOtpService = async (tempToken: string, ipAddress
     "Super Admin Login OTP",
     "Two-factor authentication",
     `
-      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-      <p style="margin:0 0 16px;color:#475569;">Use the code below to complete your login. If you did not request this, secure your account immediately.</p>
+      <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Use the code below to complete your login. This code is valid for 5 minutes.</p>
       ${otpCodeBox(code, "Login OTP")}
-      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security notice:</strong> Never share this code with anyone.</p>`, "#f59e0b")}
+      ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Security notice:</strong> Never share this code with anyone. If you did not request this code, secure your account immediately.</p>`, "#f59e0b")}
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">This code can only be used once and will expire automatically.</p>
     `
   );
 
@@ -792,21 +815,25 @@ export const forgotPasswordService = async (email: string) => {
 
   await db
     .update(registeredAdmins)
-    .set({ resetCode, resetCodeExpiresAt: expiresAt, isCodeVerified: false })
+    .set({ resetCode, resetCodeExpiresAt: expiresAt })
     .where(eq(registeredAdmins.id, admin.id));
 
   const html = emailShell(
     "Password Reset Code",
     "Secure your account",
     `
-      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
       <p style="margin:0 0 16px;color:#475569;">We received a request to reset your admin password. Use the code below to proceed.</p>
-      <div style="background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);border:2px dashed #f59e0b;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
-        <p style="margin:0 0 12px;color:#92400e;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Reset Code</p>
-        <div style="font-size:38px;letter-spacing:12px;font-weight:800;color:#b45309;font-family:'Courier New',monospace;margin:0;">${resetCode}</div>
-        <p style="margin:12px 0 0;color:#92400e;font-size:12px;">This code expires in 5 minutes</p>
+      <div style="background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);border:2px dashed #f59e0b;border-radius:16px;padding:32px 24px;text-align:center;margin:28px 0;box-shadow:0 4px 20px rgba(245,158,11,0.15);">
+        <div style="display:inline-block;padding:5px 14px;background:#ffffff;border-radius:999px;margin-bottom:16px;">
+          <span style="color:#b45309;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">Reset Code</span>
+        </div>
+        <div style="font-size:44px;letter-spacing:14px;font-weight:800;color:#b45309;font-family:'Courier New',monospace;margin:0;text-indent:14px;">${resetCode}</div>
+        <p style="margin:16px 0 0;color:#92400e;font-size:12px;font-weight:500;">This code expires in <strong style="color:#b45309;">5 minutes</strong></p>
       </div>
-      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Didn't request this?</strong> You can safely ignore this email. Your password will remain unchanged.</p>`, "#f59e0b")}
+      ${infoCard(`<p style="margin:0 0 8px;color:#1f2937;font-size:14px;font-weight:700;">Steps to reset your password:</p><ol style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;line-height:1.9;"><li>Go to the forgot password screen</li><li>Enter the code above</li><li>Choose a new password</li><li>Sign in with your new password</li></ol>`)}
+      ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Didn't request this?</strong> You can safely ignore this email — your password will remain unchanged.</p>`, "#f59e0b")}
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">If someone else requested this reset, contact the Super Admin to secure your account.</p>
     `
   );
 
@@ -873,16 +900,18 @@ export const resetPasswordService = async (email: string, newPassword: string) =
 
   await db
     .update(registeredAdmins)
-    .set({ passwordHash, isCodeVerified: false, resetCode: null, resetCodeExpiresAt: null })
+    .set({ passwordHash, resetCode: null, resetCodeExpiresAt: null })
     .where(eq(registeredAdmins.id, admin.id));
 
   const html = emailShell(
     "Password Reset Successful",
     "Your account is secure",
     `
-      <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
+      <p style="margin:0 0 18px;">Hi <strong style="color:#0f9d58;">${admin.firstName}</strong>,</p>
       <p style="margin:0 0 16px;color:#475569;">Your password has been <strong style="color:#0f9d58;">successfully reset</strong>. You can now sign in with your new password.</p>
-      ${infoCard(`<p style="margin:0;color:#64748b;font-size:13px;"><strong>Security notice:</strong> If you did not make this change, contact the Super Admin immediately to secure your account.</p>`, "#ef4444")}
+      ${infoCard(`<p style="margin:0 0 8px;color:#1f2937;font-size:14px;font-weight:700;">Security checklist:</p><ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;line-height:1.9;"><li>Your new password is now active</li><li>All reset codes have been cleared</li><li>You can sign in from any device</li></ul>`)}
+      ${infoCard(`<p style="margin:0;color:#991b1b;font-size:13px;line-height:1.65;"><strong>Security notice:</strong> If you did not make this change, contact the Super Admin immediately to secure your account.</p>`, "#ef4444")}
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">This is an automated message confirming a successful password change on your account.</p>
     `
   );
 

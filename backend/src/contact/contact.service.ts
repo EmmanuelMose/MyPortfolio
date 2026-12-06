@@ -127,7 +127,7 @@ export const getContactByIdService = async (id: number) => {
   const msg = await db.query.contact.findFirst({
     where: eq(contact.id, id),
   });
-  if (!msg) throw new Error("Contact message not found");
+  if (!msg) throw new Error("Contact not found");
   return msg;
 };
 
@@ -141,7 +141,7 @@ export const updateContactStatusService = async (
     where: eq(contact.id, id),
   });
 
-  if (!existing) throw new Error("Contact message not found");
+  if (!existing) throw new Error("Contact not found");
 
   const updates: Record<string, any> = { status };
   if (status === "solved") {
@@ -174,7 +174,7 @@ export const deleteContactService = async (id: number, adminId: number, ipAddres
     where: eq(contact.id, id),
   });
 
-  if (!existing) throw new Error("Contact message not found");
+  if (!existing) throw new Error("Contact not found");
 
   await db.delete(contact).where(eq(contact.id, id));
 
@@ -193,7 +193,7 @@ export const getContactThreadService = async (contactId: number) => {
   const parent = await db.query.contact.findFirst({
     where: eq(contact.id, contactId),
   });
-  if (!parent) throw new Error("Contact message not found");
+  if (!parent) throw new Error("Contact not found");
 
   const messages = await db.query.contactMessages.findMany({
     where: eq(contactMessages.contactId, contactId),
@@ -212,10 +212,10 @@ export const replyToContactService = async (
   const parent = await db.query.contact.findFirst({
     where: eq(contact.id, contactId),
   });
-  if (!parent) throw new Error("Contact message not found");
+  if (!parent) throw new Error("Contact not found");
 
   if (parent.status === "solved") {
-    throw new Error("This contact thread is resolved. Reopen it before replying.");
+    throw new Error("This conversation is resolved. Reopen it before replying.");
   }
 
   const subject = data.subject || `Re: Your message to Emmanuel Guru`;
@@ -230,7 +230,11 @@ export const replyToContactService = async (
     `
   );
 
-  await sendEmail(parent.email, subject, data.body, html);
+  try {
+    await sendEmail(parent.email, subject, data.body, html);
+  } catch {
+    throw new Error("Failed to send email. Please try again.");
+  }
 
   const [message] = await db
     .insert(contactMessages)

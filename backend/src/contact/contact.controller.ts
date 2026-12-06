@@ -57,8 +57,8 @@ export const createContactController = async (req: Request, res: Response) => {
       data: newContact,
       message: "Message received. We will get back to you shortly.",
     });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to submit contact" });
+  } catch {
+    res.status(400).json({ success: false, message: "Failed to submit contact message" });
   }
 };
 
@@ -66,8 +66,8 @@ export const getAllContactsController = async (_req: AuthRequest, res: Response)
   try {
     const messages = await getAllContactsService();
     res.json({ success: true, data: messages });
-  } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to load contacts" });
+  } catch {
+    res.status(400).json({ success: false, message: "Failed to load contacts" });
   }
 };
 
