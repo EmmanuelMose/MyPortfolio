@@ -256,5 +256,6 @@ export const chatMessages = pgTable("chat_messages", {
   body: text("body").notNull(),
   deliveredAt: timestamp("delivered_at"),
   readAt: timestamp("read_at"),
+  editedAt: timestamp("edited_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

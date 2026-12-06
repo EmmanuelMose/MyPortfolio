@@ -22,6 +22,7 @@ import resumeRouter from "./resume/resume.router.js";
 import downloadRequestsRouter from "./download-requests/download-requests.router.js";
 import activityLogsRouter from "./activity-logs/activity-logs.router.js";
 import adminsRouter from "./admins/admins.router.js";
+import chatRouter from "./chat/chat.router.js";
 
 const initializeApp = () => {
   const app = express();
@@ -73,6 +74,7 @@ const initializeApp = () => {
   app.use("/api/resume", resumeRouter);
   app.use("/api/download-requests", downloadRequestsRouter);
   app.use("/api/activity-logs", activityLogsRouter);
+  app.use("/api/chat", chatRouter);
 
   return app;
 };

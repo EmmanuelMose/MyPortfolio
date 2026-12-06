@@ -413,7 +413,7 @@ export const loginService = async (email: string, password: string, ipAddress: s
 
   await db
     .update(registeredAdmins)
-    .set({ lastLogin: new Date() })
+    .set({ lastLogin: new Date(), lastSeenAt: new Date() })
     .where(eq(registeredAdmins.id, admin.id));
 
   const token = jwt.sign(
