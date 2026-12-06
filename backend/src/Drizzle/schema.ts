@@ -1,4 +1,14 @@
-import { pgTable, serial, varchar, text, boolean, integer, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  serial,
+  varchar,
+  text,
+  boolean,
+  integer,
+  timestamp,
+  pgEnum,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 export const adminRoleEnum = pgEnum("admin_role", ["super_admin", "admin"]);
 
@@ -23,6 +33,7 @@ export const registeredAdmins = pgTable("registered_admins", {
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   lastLogin: timestamp("last_login"),
+  lastSeenAt: timestamp("last_seen_at"),
   resetCode: varchar("reset_code", { length: 10 }),
   resetCodeExpiresAt: timestamp("reset_code_expires_at"),
   isCodeVerified: boolean("is_code_verified").default(false).notNull(),
@@ -101,6 +112,7 @@ export const contact = pgTable("contact", {
   resolvedByAdminId: integer("resolved_by_admin_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
 export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),
   contactId: integer("contact_id")
@@ -211,5 +223,38 @@ export const activityLogs = pgTable("activity_logs", {
   actionType: varchar("action_type", { length: 100 }).notNull(),
   actionDetails: text("action_details"),
   ipAddress: varchar("ip_address", { length: 50 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: serial("id").primaryKey(),
+    participantAId: integer("participant_a_id").notNull(),
+    participantBId: integer("participant_b_id").notNull(),
+    lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
+    lastMessagePreview: varchar("last_message_preview", { length: 255 }),
+    deletedAt: timestamp("deleted_at"),
+    deletedByAdminId: integer("deleted_by_admin_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    uniquePair: uniqueIndex("conversations_pair_unique").on(
+      table.participantAId,
+      table.participantBId
+    ),
+  })
+);
+
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id")
+    .notNull()
+    .references(() => conversations.id, { onDelete: "cascade" }),
+  senderId: integer("sender_id").notNull(),
+  senderRole: varchar("sender_role", { length: 20 }).notNull(),
+  body: text("body").notNull(),
+  deliveredAt: timestamp("delivered_at"),
+  readAt: timestamp("read_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
