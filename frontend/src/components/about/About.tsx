@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  fetchAboutData,
-  type AboutData,
-  type SocialLink,
-} from "../../Features/about/about";
+import { fetchAboutData, type AboutData } from "../../Features/about/about";
+import { Download } from "lucide-react";
 import "./About.css";
 
 const extractMessage = (err: any, fallback: string) => {
@@ -18,9 +15,7 @@ const extractMessage = (err: any, fallback: string) => {
 };
 
 const initialOf = (text: string) => (text?.[0] || "?").toUpperCase();
-
-const imageFor = (s: SocialLink) =>
-  s.platformIconCloudinaryUrl || s.platformIconUrl || "";
+const imageFor = (s: any) => s.platformIconCloudinaryUrl || s.platformIconUrl || "";
 
 const About = () => {
   const [data, setData] = useState<AboutData | null>(null);
@@ -28,10 +23,13 @@ const About = () => {
   const [error, setError] = useState<string | null>(null);
   const [profileImageError, setProfileImageError] = useState(false);
 
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [displayText, setDisplayText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const load = async () => {
     setLoading(true);
     setError(null);
-    setProfileImageError(false);
     try {
       const result = await fetchAboutData();
       setData(result);
@@ -48,96 +46,89 @@ const About = () => {
     load();
   }, []);
 
+  const skills = data?.skills || [];
+
+  useEffect(() => {
+    if (skills.length === 0) return;
+
+    const currentRole = skills[roleIndex % skills.length].title;
+    const typingSpeed = 100;
+    const deletingSpeed = 50;
+    const pauseTime = 1500;
+
+    const timeout = setTimeout(() => {
+      if (!isDeleting) {
+        if (displayText.length < currentRole.length) {
+          setDisplayText(currentRole.slice(0, displayText.length + 1));
+        } else {
+          setTimeout(() => setIsDeleting(true), pauseTime);
+        }
+      } else {
+        if (displayText.length > 0) {
+          setDisplayText(currentRole.slice(0, displayText.length - 1));
+        } else {
+          setIsDeleting(false);
+          setRoleIndex((prev) => (prev + 1) % skills.length);
+        }
+      }
+    }, isDeleting ? deletingSpeed : typingSpeed);
+
+    return () => clearTimeout(timeout);
+  }, [displayText, isDeleting, roleIndex, skills]);
+
   if (loading) {
     return (
-      <div className="about-page">
-        <div className="about-loading">
-          <span className="about-spin" />
-          <span>Loading about...</span>
-        </div>
+      <div className="home" id="about">
+        <div className="loading-state">Loading...</div>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="about-page">
-        <div className="about-error">
+      <div className="home" id="about">
+        <div className="error-state">
           <p>{error || "Something went wrong."}</p>
-          <button className="about-retry-btn" onClick={load}>
-            Retry
-          </button>
+          <button onClick={load}>Retry</button>
         </div>
       </div>
     );
   }
 
-  const { profile, skills, socialLinks } = data;
-  const profileImage =
-    profile?.profileImageCloudinaryUrl || profile?.profileImageUrl || "";
+  const { profile, socialLinks } = data;
+  const profileImage = profile?.profileImageCloudinaryUrl || profile?.profileImageUrl || "";
   const showImage = !!profileImage && !profileImageError;
+  const cvUrl = profile?.cvCloudinaryUrl || profile?.cvUploadUrl || "";
 
   return (
-    <div className="about-page">
-      <section className="about-hero">
-        <div className="about-hero-text">
-          {profile?.greeting && (
-            <span className="about-eyebrow">{profile.greeting}</span>
-          )}
-          <h1 className="about-name">
-            {profile?.fullName || "About Me"}
-          </h1>
-          <p className="about-bio">
-            {profile?.bio ||
-              "I'm a developer who loves building thoughtful, reliable products. This section is where I share my story — check back soon."}
-          </p>
-        </div>
-
-        <div className="about-hero-image-wrap">
-          {showImage ? (
-            <img
-              src={profileImage}
-              alt={profile?.fullName || "Profile"}
-              className="about-hero-image"
-              onError={() => setProfileImageError(true)}
-            />
-          ) : (
-            <div className="about-hero-image-fallback">
-              {initialOf(profile?.fullName || "A")}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="about-section">
-        <div className="about-section-head">
-          <h2 className="about-section-title">Skills</h2>
-          <span className="about-section-count">{skills.length}</span>
-        </div>
-
-        {skills.length === 0 ? (
-          <div className="about-empty">No skills listed yet.</div>
-        ) : (
-          <div className="about-skills">
-            {skills.map((skill) => (
-              <span className="about-skill-chip" key={skill.id}>
-                {skill.title}
-              </span>
-            ))}
-          </div>
+    <section className="home" id="about">
+      <div className="home-info">
+        <h1>{profile?.greeting || "Hi, It's"}</h1>
+        <h1 className="profile-name">{profile?.fullName || "Emmanuel Guru"}</h1>
+        
+        {skills.length > 0 && (
+          <h2>
+            I'm a{" "}
+            <span data-text={displayText}>
+              {displayText}
+              <span className="cursor">|</span>
+            </span>
+          </h2>
         )}
-      </section>
 
-      <section className="about-section">
-        <div className="about-section-head">
-          <h2 className="about-section-title">Find Me Online</h2>
-          <span className="about-section-count">{socialLinks.length}</span>
-        </div>
+        <p>
+          {profile?.bio ||
+            "I'm a developer who loves building thoughtful, reliable products. This section is where I share my story — check back soon."}
+        </p>
 
-        {socialLinks.length === 0 ? (
-          <div className="about-empty">No social links available.</div>
-        ) : (
-          <div className="about-socials">
+        <div className="btn-sci">
+          {cvUrl && (
+            <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="btn">
+              <Download size={16} style={{ marginRight: "8px", verticalAlign: "middle" }} />
+              Download CV
+            </a>
+          )}
+          <div className="sci">
             {socialLinks.map((s) => {
               const icon = imageFor(s);
               return (
@@ -146,29 +137,36 @@ const About = () => {
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="about-social-card"
+                  title={s.platformName}
                 >
-                  <div className="about-social-icon">
-                    {icon ? (
-                      <img
-                        src={icon}
-                        alt={s.platformName}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <span>{initialOf(s.platformName)}</span>
-                    )}
-                  </div>
-                  <span className="about-social-name">{s.platformName}</span>
+                  {icon ? (
+                    <img src={icon} alt={s.platformName} className="sci-icon" />
+                  ) : (
+                    <span>{initialOf(s.platformName)}</span>
+                  )}
                 </a>
               );
             })}
           </div>
-        )}
-      </section>
-    </div>
+        </div>
+      </div>
+
+      <div className="home-img">
+        <div className="img-box">
+          <div className="img-item">
+            {showImage ? (
+              <img
+                src={profileImage}
+                alt={profile?.fullName || "Profile"}
+                onError={() => setProfileImageError(true)}
+              />
+            ) : (
+              <div className="img-fallback">{initialOf(profile?.fullName || "A")}</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 

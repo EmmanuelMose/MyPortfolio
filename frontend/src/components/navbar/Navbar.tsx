@@ -1,15 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import "./Navbar.css";
-
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      [elementName: string]: any;
-    }
-  }
-}
 
 type NavItem = {
   name: string;
@@ -17,20 +8,20 @@ type NavItem = {
 };
 
 const primaryNav: NavItem[] = [
-  { name: "Home", path: "/" },
-  { name: "About", path: "/about" },
-  { name: "Projects", path: "/projects" },
-  { name: "Certifications", path: "/certifications" },
-  { name: "Experience", path: "/experience" },
-  { name: "Technologies", path: "/technologies" },
-  { name: "Contact", path: "/contact" },
+  { name: "Home", path: "#home" },
+  { name: "About", path: "#about" },
+  { name: "Projects", path: "#projects" },
+  { name: "Certifications", path: "#certifications" },
+  { name: "Experience", path: "#experience" },
+  { name: "Technologies", path: "#technologies" },
+  { name: "Contact", path: "#contact" },
 ];
 
 const othersNav: NavItem[] = [
-  { name: "Gallery", path: "/gallery" },
-  { name: "Resume", path: "/resume" },
-  { name: "Education", path: "/education" },
-  { name: "Community Moments", path: "/community-moments" },
+  { name: "Gallery", path: "#gallery" },
+  { name: "Resume", path: "#resume" },
+  { name: "Education", path: "#education" },
+  { name: "Community Moments", path: "#community-moments" },
 ];
 
 const Navbar = () => {
@@ -38,8 +29,10 @@ const Navbar = () => {
   const [othersOpenDesktop, setOthersOpenDesktop] = useState(false);
   const [othersOpenMobile, setOthersOpenMobile] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  
+  // State for the disclaimer banner
+  const [bannerText, setBannerText] = useState<string | null>(null);
 
-  const location = useLocation();
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -49,12 +42,6 @@ const Navbar = () => {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    setMobileOpen(false);
-    setOthersOpenDesktop(false);
-    setOthersOpenMobile(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -69,6 +56,7 @@ const Navbar = () => {
         setMobileOpen(false);
         setOthersOpenDesktop(false);
         setOthersOpenMobile(false);
+        setBannerText(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -87,48 +75,58 @@ const Navbar = () => {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [othersOpenDesktop]);
 
-  const isOthersActive = useMemo(
-    () => othersNav.some((item) => item.path === location.pathname),
-    [location.pathname]
-  );
-
   const closeMobile = () => {
     setMobileOpen(false);
     setOthersOpenMobile(false);
     hamburgerRef.current?.focus();
   };
 
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, name: string, path: string) => {
+    e.preventDefault();
+    closeMobile();
+    
+    // Handle Home special scroll
+    if (path === "#home") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      const el = document.querySelector(path);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    // Show the disclaimer banner
+    setBannerText(`You are at the ${name} page`);
+    setTimeout(() => {
+      setBannerText(null);
+    }, 5000);
+  };
+
   return (
     <>
       <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
         <div className="navbar-inner">
-          <Link to="/" className="navbar-brand" onClick={closeMobile}>
-            <span className="navbar-logo">E</span>
-            <div className="navbar-brand-text">
-              <span className="navbar-brand-name">Emmanuel Guru</span>
-              <span className="navbar-brand-tag">Full-Stack Developer</span>
-            </div>
-          </Link>
+          <a href="#home" className="navbar-brand" onClick={(e) => handleLinkClick(e, "Home", "#home")}>
+            <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
+          </a>
 
           <nav className="navbar-nav">
             {primaryNav.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === "/"}
-                className={({ isActive }) =>
-                  `navbar-link ${isActive ? "navbar-link-active" : ""}`
-                }
+              <a 
+                key={item.path} 
+                href={item.path} 
+                className="navbar-link"
+                onClick={(e) => handleLinkClick(e, item.name, item.path)}
               >
                 {item.name}
-              </NavLink>
+              </a>
             ))}
 
             <div className="navbar-dropdown" ref={dropdownRef}>
               <button
                 type="button"
                 className={`navbar-link navbar-dropdown-toggle ${
-                  isOthersActive || othersOpenDesktop ? "navbar-link-active" : ""
+                  othersOpenDesktop ? "navbar-link-active" : ""
                 }`}
                 onClick={() => setOthersOpenDesktop((v) => !v)}
                 aria-expanded={othersOpenDesktop}
@@ -147,17 +145,14 @@ const Navbar = () => {
               {othersOpenDesktop && (
                 <div className="navbar-dropdown-menu">
                   {othersNav.map((item) => (
-                    <NavLink
+                    <a
                       key={item.path}
-                      to={item.path}
-                      className={({ isActive }: { isActive: boolean }) =>
-                        `navbar-dropdown-item ${
-                          isActive ? "navbar-dropdown-item-active" : ""
-                        }`
-                      }
+                      href={item.path}
+                      className="navbar-dropdown-item"
+                      onClick={(e) => handleLinkClick(e, item.name, item.path)}
                     >
                       {item.name}
-                    </NavLink>
+                    </a>
                   ))}
                 </div>
               )}
@@ -165,10 +160,6 @@ const Navbar = () => {
           </nav>
 
           <div className="navbar-actions">
-            <Link to="/contact" className="navbar-cta">
-              Contact Me
-            </Link>
-
             <button
               type="button"
               ref={hamburgerRef}
@@ -183,6 +174,14 @@ const Navbar = () => {
         </div>
       </header>
 
+      {/* Disclaimer Banner */}
+      {bannerText && (
+        <div className="navbar-banner">
+          <span>{bannerText}</span>
+          <button onClick={() => setBannerText(null)}>Okay</button>
+        </div>
+      )}
+
       {mobileOpen && <div className="navbar-backdrop" onClick={closeMobile} />}
 
       <aside
@@ -190,13 +189,9 @@ const Navbar = () => {
         aria-hidden={!mobileOpen}
       >
         <div className="navbar-mobile-head">
-          <Link to="/" className="navbar-brand" onClick={closeMobile}>
-            <span className="navbar-logo">E</span>
-            <div className="navbar-brand-text">
-              <span className="navbar-brand-name">Emmanuel Guru</span>
-              <span className="navbar-brand-tag">Full-Stack Developer</span>
-            </div>
-          </Link>
+          <a href="#home" className="navbar-brand" onClick={(e) => handleLinkClick(e, "Home", "#home")}>
+            <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
+          </a>
           <button
             type="button"
             className="navbar-close"
@@ -209,26 +204,19 @@ const Navbar = () => {
 
         <nav className="navbar-mobile-nav">
           {primaryNav.map((item) => (
-            <NavLink
+            <a
               key={item.path}
-              to={item.path}
-              end={item.path === "/"}
-              onClick={closeMobile}
-              className={({ isActive }) =>
-                `navbar-mobile-link ${
-                  isActive ? "navbar-mobile-link-active" : ""
-                }`
-              }
+              href={item.path}
+              onClick={(e) => handleLinkClick(e, item.name, item.path)}
+              className="navbar-mobile-link"
             >
               {item.name}
-            </NavLink>
+            </a>
           ))}
 
           <button
             type="button"
-            className={`navbar-mobile-link navbar-mobile-group-toggle ${
-              isOthersActive ? "navbar-mobile-link-active" : ""
-            }`}
+            className="navbar-mobile-link navbar-mobile-group-toggle"
             onClick={() => setOthersOpenMobile((v) => !v)}
             aria-expanded={othersOpenMobile}
           >
@@ -245,32 +233,18 @@ const Navbar = () => {
           {othersOpenMobile && (
             <div className="navbar-mobile-subnav">
               {othersNav.map((item) => (
-                <NavLink
+                <a
                   key={item.path}
-                  to={item.path}
-                  onClick={closeMobile}
-                  className={({ isActive }) =>
-                    `navbar-mobile-sublink ${
-                      isActive ? "navbar-mobile-sublink-active" : ""
-                    }`
-                  }
+                  href={item.path}
+                  onClick={(e) => handleLinkClick(e, item.name, item.path)}
+                  className="navbar-mobile-sublink"
                 >
                   {item.name}
-                </NavLink>
+                </a>
               ))}
             </div>
           )}
         </nav>
-
-        <div className="navbar-mobile-footer">
-          <Link
-            to="/contact"
-            className="navbar-cta navbar-cta-full"
-            onClick={closeMobile}
-          >
-            Contact Me
-          </Link>
-        </div>
       </aside>
     </>
   );
