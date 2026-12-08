@@ -18,10 +18,10 @@ const primaryNav: NavItem[] = [
 ];
 
 const othersNav: NavItem[] = [
+  { name: "Community Moments", path: "#community-moments" },
+  { name: "Education", path: "#education" },
   { name: "Gallery", path: "#gallery" },
   { name: "Resume", path: "#resume" },
-  { name: "Education", path: "#education" },
-  { name: "Community Moments", path: "#community-moments" },
 ];
 
 const Navbar = () => {

@@ -78,20 +78,20 @@ const About = () => {
 
   if (loading) {
     return (
-      <div className="home" id="about">
+      <section className="home" id="about">
         <div className="loading-state">Loading...</div>
-      </div>
+      </section>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="home" id="about">
+      <section className="home" id="about">
         <div className="error-state">
           <p>{error || "Something went wrong."}</p>
           <button onClick={load}>Retry</button>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -100,23 +100,24 @@ const About = () => {
   const showImage = !!profileImage && !profileImageError;
   const cvUrl = profile?.cvCloudinaryUrl || profile?.cvUploadUrl || "";
 
+  const isGreen = roleIndex % 2 === 0;
+
   return (
     <section className="home" id="about">
       <div className="home-info">
-        <h1>{profile?.greeting || "Hi, It's"}</h1>
+        <h1 className="greeting-text">{profile?.greeting || "Hi, I'm"}</h1>
         <h1 className="profile-name">{profile?.fullName || "Emmanuel Guru"}</h1>
-        
+
         {skills.length > 0 && (
-          <h2>
-            I'm a{" "}
-            <span data-text={displayText}>
+          <h2 className="typewriter-wrapper">
+            <span className={`typewriter-text ${isGreen ? "color-green" : "color-white"}`}>
               {displayText}
               <span className="cursor">|</span>
             </span>
           </h2>
         )}
 
-        <p>
+        <p className="bio-text">
           {profile?.bio ||
             "I'm a developer who loves building thoughtful, reliable products. This section is where I share my story — check back soon."}
         </p>
@@ -124,7 +125,7 @@ const About = () => {
         <div className="btn-sci">
           {cvUrl && (
             <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="btn">
-              <Download size={16} style={{ marginRight: "8px", verticalAlign: "middle" }} />
+              <Download size={14} style={{ marginRight: "6px", verticalAlign: "middle" }} />
               Download CV
             </a>
           )}

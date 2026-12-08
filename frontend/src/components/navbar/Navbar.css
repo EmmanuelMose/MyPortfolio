@@ -27,7 +27,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 3rem; /* Increased distance after brand */
+  gap: 3rem;
 }
 
 .navbar-brand {
@@ -38,22 +38,22 @@ html {
 }
 
 .navbar-brand-text {
-  font-size: 18px; /* Increased size */
+  font-size: 21px;
   font-weight: 800;
-  color: #ffffff;
+  color: #42e642;
   letter-spacing: -0.3px;
   transition: color 0.3s ease;
 }
 
 .navbar-brand:hover .navbar-brand-text {
-  color: #42e642;
+  color: #ffffff;
 }
 
 .navbar-nav {
   display: flex;
   align-items: center;
-  gap: 1.5rem; /* Reduced distance between links */
-  margin-right: 2rem; /* Push slightly from the right edge */
+  gap: 1.5rem;
+  margin-right: 2rem;
 }
 
 .navbar-link {
@@ -75,7 +75,7 @@ html {
 }
 
 .navbar-link:hover {
-  color: #42e642; /* Color change on hover */
+  color: #42e642;
 }
 
 .navbar-dropdown {
@@ -101,7 +101,7 @@ html {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  min-width: 200px;
+  min-width: 220px;
   background: #0a0a0a;
   border: 1px solid #262626;
   border-radius: 12px;
@@ -109,6 +109,9 @@ html {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
   animation: navbarDropdownIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
 }
 
 @keyframes navbarDropdownIn {
@@ -132,6 +135,8 @@ html {
   border-radius: 7px;
   transition: background 0.2s ease, color 0.2s ease;
   white-space: nowrap;
+  margin-left: 0;
+  text-align: left;
 }
 
 .navbar-dropdown-item:hover {
@@ -165,7 +170,6 @@ html {
   color: #42e642;
 }
 
-/* Disclaimer Banner */
 .navbar-banner {
   position: fixed;
   top: 80px;
@@ -209,7 +213,6 @@ html {
   to { opacity: 1; top: 80px; }
 }
 
-/* Mobile settings */
 .navbar-backdrop {
   display: none;
 }
@@ -277,6 +280,7 @@ html {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  text-align: left;
 }
 
 .navbar-mobile-subnav {
@@ -285,6 +289,7 @@ html {
   padding: 0.3rem 0 0.5rem 0.9rem;
   border-left: 2px solid rgba(66, 230, 66, 0.25);
   margin-left: 0.4rem;
+  align-items: flex-start;
 }
 
 .navbar-mobile-sublink {
@@ -293,6 +298,8 @@ html {
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
+  margin-left: 0;
+  text-align: left;
 }
 
 @media (max-width: 1024px) {
