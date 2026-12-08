@@ -16,14 +16,15 @@ html {
 }
 
 .navbar-scrolled {
-  background: rgba(5, 5, 5, 0.98);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  background: rgba(5, 5, 5, 0.75);
+  border-bottom-color: rgba(66, 230, 66, 0.25);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
 .navbar-inner {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0.85rem 2rem;
+  padding: 0.85rem 2rem 0.85rem 2px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -35,6 +36,8 @@ html {
   align-items: center;
   text-decoration: none;
   flex-shrink: 0;
+  margin-left: 0;
+  padding-left: 0;
 }
 
 .navbar-brand-text {
@@ -75,6 +78,10 @@ html {
 }
 
 .navbar-link:hover {
+  color: #42e642;
+}
+
+.navbar-link-active {
   color: #42e642;
 }
 
@@ -165,9 +172,11 @@ html {
   transition: all 0.2s ease;
 }
 
-.navbar-hamburger:hover {
+.navbar-hamburger:hover,
+.navbar-hamburger:active {
   border-color: #42e642;
   color: #42e642;
+  background: rgba(66, 230, 66, 0.1);
 }
 
 .navbar-banner {
@@ -185,6 +194,7 @@ html {
   z-index: 1000;
   box-shadow: 0 10px 30px rgba(66, 230, 66, 0.2);
   animation: bannerPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: calc(100vw - 32px);
 }
 
 .navbar-banner span {
@@ -202,6 +212,7 @@ html {
   font-weight: 700;
   cursor: pointer;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .navbar-banner button:hover {
@@ -209,8 +220,14 @@ html {
 }
 
 @keyframes bannerPop {
-  from { opacity: 0; top: 70px; }
-  to { opacity: 1; top: 80px; }
+  from {
+    opacity: 0;
+    top: 70px;
+  }
+  to {
+    opacity: 1;
+    top: 80px;
+  }
 }
 
 .navbar-backdrop {
@@ -223,6 +240,7 @@ html {
   right: 0;
   bottom: 0;
   width: min(340px, 88vw);
+  max-width: 100vw;
   background: #0a0a0a;
   border-left: 1px solid #1e1e1e;
   box-shadow: -8px 0 40px rgba(0, 0, 0, 0.8);
@@ -231,6 +249,7 @@ html {
   z-index: 1000;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .navbar-mobile-open {
@@ -243,6 +262,8 @@ html {
   justify-content: space-between;
   padding: 1rem;
   border-bottom: 1px solid #1e1e1e;
+  flex-shrink: 0;
+  gap: 0.5rem;
 }
 
 .navbar-close {
@@ -256,15 +277,26 @@ html {
   border: 1px solid #262626;
   color: #b8b8b8;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.navbar-close:hover,
+.navbar-close:active {
+  border-color: #42e642;
+  color: #42e642;
+  background: rgba(66, 230, 66, 0.1);
 }
 
 .navbar-mobile-nav {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 0.8rem 0.7rem;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  -webkit-overflow-scrolling: touch;
 }
 
 .navbar-mobile-link {
@@ -281,6 +313,19 @@ html {
   text-decoration: none;
   cursor: pointer;
   text-align: left;
+  transition: background 0.2s ease, color 0.2s ease;
+  font-family: inherit;
+  width: 100%;
+}
+
+.navbar-mobile-link:hover,
+.navbar-mobile-link:active {
+  background: rgba(66, 230, 66, 0.1);
+  color: #42e642;
+}
+
+.navbar-mobile-group-toggle {
+  justify-content: space-between;
 }
 
 .navbar-mobile-subnav {
@@ -300,20 +345,84 @@ html {
   text-decoration: none;
   margin-left: 0;
   text-align: left;
+  border-radius: 7px;
+  transition: background 0.2s ease, color 0.2s ease;
+  width: 100%;
+}
+
+.navbar-mobile-sublink:hover,
+.navbar-mobile-sublink:active {
+  background: rgba(66, 230, 66, 0.08);
+  color: #42e642;
 }
 
 @media (max-width: 1024px) {
+  .navbar-inner {
+    padding: 0.75rem 1rem 0.75rem 2px;
+    gap: 0.5rem;
+  }
+
   .navbar-nav {
     display: none;
   }
+
   .navbar-hamburger {
     display: flex;
   }
+
   .navbar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.7);
     z-index: 900;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-inner {
+    padding: 0.7rem 0.75rem 0.7rem 2px;
+  }
+
+  .navbar-brand-text {
+    font-size: 16px;
+  }
+
+  .navbar-banner {
+    top: 70px;
+    padding: 8px 14px;
+    gap: 10px;
+  }
+
+  .navbar-banner span {
+    font-size: 12px;
+  }
+
+  .navbar-banner button {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .navbar-mobile {
+    width: min(320px, 92vw);
+  }
+
+  .navbar-mobile-head {
+    padding: 0.85rem;
+  }
+
+  .navbar-mobile-head .navbar-brand-text {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar-brand-text {
+    font-size: 14px;
+  }
+
+  .navbar-hamburger {
+    width: 36px;
+    height: 36px;
   }
 }

@@ -29,15 +29,14 @@ const Navbar = () => {
   const [othersOpenDesktop, setOthersOpenDesktop] = useState(false);
   const [othersOpenMobile, setOthersOpenMobile] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  
-  // State for the disclaimer banner
+
   const [bannerText, setBannerText] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -81,11 +80,14 @@ const Navbar = () => {
     hamburgerRef.current?.focus();
   };
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, name: string, path: string) => {
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    name: string,
+    path: string
+  ) => {
     e.preventDefault();
     closeMobile();
-    
-    // Handle Home special scroll
+
     if (path === "#home") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -95,7 +97,6 @@ const Navbar = () => {
       }
     }
 
-    // Show the disclaimer banner
     setBannerText(`You are at the ${name} page`);
     setTimeout(() => {
       setBannerText(null);
@@ -106,15 +107,19 @@ const Navbar = () => {
     <>
       <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
         <div className="navbar-inner">
-          <a href="#home" className="navbar-brand" onClick={(e) => handleLinkClick(e, "Home", "#home")}>
+          <a
+            href="#home"
+            className="navbar-brand"
+            onClick={(e) => handleLinkClick(e, "Home", "#home")}
+          >
             <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
           </a>
 
           <nav className="navbar-nav">
             {primaryNav.map((item) => (
-              <a 
-                key={item.path} 
-                href={item.path} 
+              <a
+                key={item.path}
+                href={item.path}
                 className="navbar-link"
                 onClick={(e) => handleLinkClick(e, item.name, item.path)}
               >
@@ -174,7 +179,6 @@ const Navbar = () => {
         </div>
       </header>
 
-      {/* Disclaimer Banner */}
       {bannerText && (
         <div className="navbar-banner">
           <span>{bannerText}</span>
@@ -189,7 +193,11 @@ const Navbar = () => {
         aria-hidden={!mobileOpen}
       >
         <div className="navbar-mobile-head">
-          <a href="#home" className="navbar-brand" onClick={(e) => handleLinkClick(e, "Home", "#home")}>
+          <a
+            href="#home"
+            className="navbar-brand"
+            onClick={(e) => handleLinkClick(e, "Home", "#home")}
+          >
             <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
           </a>
           <button
