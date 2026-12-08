@@ -179,40 +179,45 @@ html {
   background: rgba(66, 230, 66, 0.1);
 }
 
+/* Disclaimer banner centered in the page */
 .navbar-banner {
   position: fixed;
-  top: 80px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   background: #0a0a0a;
   border: 1px solid #42e642;
-  border-radius: 8px;
-  padding: 10px 20px;
+  border-radius: 12px;
+  padding: 18px 28px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
   z-index: 1000;
-  box-shadow: 0 10px 30px rgba(66, 230, 66, 0.2);
+  box-shadow: 0 20px 60px rgba(66, 230, 66, 0.25);
   animation: bannerPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: calc(100vw - 32px);
+  max-width: min(420px, calc(100vw - 32px));
+  text-align: center;
 }
 
 .navbar-banner span {
-  font-size: 14px;
+  font-size: 15px;
   color: #ffffff;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .navbar-banner button {
   background: #42e642;
   color: #000;
   border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 8px 24px;
+  border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
+  transition: background 0.2s ease;
 }
 
 .navbar-banner button:hover {
@@ -222,11 +227,11 @@ html {
 @keyframes bannerPop {
   from {
     opacity: 0;
-    top: 70px;
+    transform: translate(-50%, -50%) scale(0.92);
   }
   to {
     opacity: 1;
-    top: 80px;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 
@@ -389,18 +394,17 @@ html {
   }
 
   .navbar-banner {
-    top: 70px;
-    padding: 8px 14px;
-    gap: 10px;
+    padding: 14px 20px;
+    gap: 12px;
   }
 
   .navbar-banner span {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .navbar-banner button {
-    padding: 5px 10px;
-    font-size: 11px;
+    padding: 7px 18px;
+    font-size: 12px;
   }
 
   .navbar-mobile {
