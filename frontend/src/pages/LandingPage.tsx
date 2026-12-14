@@ -3,6 +3,7 @@ import About from "../components/about/About";
 import Projects from "../components/projects/Projects";
 import Certifications from "../components/certifications/Certifications";
 import Experience from "../components/experience/Experience";
+import Technologies from "../components/technologies/Technologies";
 
 const LandingPage = () => {
   return (
@@ -12,6 +13,7 @@ const LandingPage = () => {
       <Projects />
       <Certifications />
       <Experience />
+      <Technologies />
     </div>
   );
 };
