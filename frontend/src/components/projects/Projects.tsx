@@ -1,13 +1,15 @@
-
 import { useEffect, useState } from "react";
 import { fetchProjects, type Project } from "../../Features/projects/Projects";
 import { ExternalLink } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import "./Projects.css";
 
+const INITIAL_VISIBLE = 3;
+
 const Projects = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -27,6 +29,9 @@ const Projects = () => {
   if (loading) {
     return (
       <section className="projects-section" id="projects">
+        <div className="projects-header">
+          <h2>Projects</h2>
+        </div>
         <div className="projects-loading">Loading projects...</div>
       </section>
     );
@@ -37,13 +42,15 @@ const Projects = () => {
       <section className="projects-section" id="projects">
         <div className="projects-header">
           <h2>Projects</h2>
+          <p>A selection of things I've built and shipped.</p>
         </div>
-        <div className="projects-empty">
-          No projects published yet.
-        </div>
+        <div className="projects-empty">No projects published yet.</div>
       </section>
     );
   }
+
+  const visibleProjects = showAll ? projects : projects.slice(0, INITIAL_VISIBLE);
+  const hasMore = projects.length > INITIAL_VISIBLE;
 
   return (
     <section className="projects-section" id="projects">
@@ -53,9 +60,8 @@ const Projects = () => {
       </div>
 
       <div className="projects-grid">
-        {projects.map((project) => {
-          const image =
-            project.imageCloudinaryUrl || project.imageUrl || "";
+        {visibleProjects.map((project) => {
+          const image = project.imageCloudinaryUrl || project.imageUrl || "";
 
           const techs = project.techStack
             ? project.techStack
@@ -81,13 +87,9 @@ const Projects = () => {
               </div>
 
               <div className="project-content">
-                <h3 className="project-title">
-                  {project.title}
-                </h3>
+                <h3 className="project-title">{project.title}</h3>
 
-                <p className="project-desc">
-                  {project.description}
-                </p>
+                <p className="project-desc">{project.description}</p>
 
                 {techs.length > 0 && (
                   <div className="project-techs">
@@ -129,6 +131,19 @@ const Projects = () => {
           );
         })}
       </div>
+
+      {hasMore && (
+        <div className="projects-more-wrap">
+          <button
+            className="projects-more-btn"
+            onClick={() => setShowAll((v) => !v)}
+          >
+            {showAll
+              ? "Show Less"
+              : `Show More (${projects.length - INITIAL_VISIBLE})`}
+          </button>
+        </div>
+      )}
     </section>
   );
 };
