@@ -5,6 +5,7 @@ import Certifications from "../components/certifications/Certifications";
 import Experience from "../components/experience/Experience";
 import Technologies from "../components/technologies/Technologies";
 import Contact from "../components/contact/Contact";
+import CommunityMoments from "../components/community-moments/CommunityMoments";
 
 const LandingPage = () => {
   return (
@@ -16,6 +17,7 @@ const LandingPage = () => {
       <Experience />
       <Technologies />
       <Contact />
+      <CommunityMoments />
     </div>
   );
 };
