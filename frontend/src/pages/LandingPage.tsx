@@ -4,6 +4,7 @@ import Projects from "../components/projects/Projects";
 import Certifications from "../components/certifications/Certifications";
 import Experience from "../components/experience/Experience";
 import Technologies from "../components/technologies/Technologies";
+import Contact from "../components/contact/Contact";
 
 const LandingPage = () => {
   return (
@@ -14,6 +15,7 @@ const LandingPage = () => {
       <Certifications />
       <Experience />
       <Technologies />
+      <Contact />
     </div>
   );
 };
