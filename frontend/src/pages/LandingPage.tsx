@@ -6,6 +6,7 @@ import Experience from "../components/experience/Experience";
 import Technologies from "../components/technologies/Technologies";
 import Contact from "../components/contact/Contact";
 import CommunityMoments from "../components/community-moments/CommunityMoments";
+import Education from "../components/education/Education";
 
 const LandingPage = () => {
   return (
@@ -18,6 +19,7 @@ const LandingPage = () => {
       <Technologies />
       <Contact />
       <CommunityMoments />
+      <Education />
     </div>
   );
 };
