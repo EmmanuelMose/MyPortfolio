@@ -1,0 +1,367 @@
+.exp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  min-height: 100vh;
+  padding: 100px 40px 60px 40px;
+  color: #fff;
+  background-color: #000;
+  box-sizing: border-box;
+  position: relative;
+  scroll-margin-top: 80px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.exp-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.exp-header h2 {
+  font-size: clamp(26px, 3.5vw, 38px);
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  position: relative;
+  display: inline-block;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.exp-header h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 60%;
+  height: 3px;
+  background: linear-gradient(90deg, #42e642, transparent);
+  border-radius: 2px;
+}
+
+.exp-header p {
+  font-size: clamp(14px, 1.5vw, 16px);
+  color: #a0a0a0;
+  margin: 8px 0 0 0;
+  max-width: 550px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+/* Timeline */
+.exp-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  margin-top: 12px;
+  position: relative;
+  padding-left: 28px;
+}
+
+.exp-timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(180deg, #42e642 0%, rgba(66, 230, 66, 0.15) 100%);
+  border-radius: 2px;
+}
+
+.exp-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.exp-marker {
+  position: absolute;
+  left: -28px;
+  top: 24px;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.exp-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #000;
+  border: 2px solid #42e642;
+  box-shadow: 0 0 10px rgba(66, 230, 66, 0.5);
+  transition: all 0.3s ease;
+}
+
+.exp-item:hover .exp-dot {
+  background: #42e642;
+  transform: scale(1.3);
+  box-shadow: 0 0 16px rgba(66, 230, 66, 0.9);
+}
+
+/* Card */
+.exp-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  background: linear-gradient(180deg, #0c0c0c 0%, #060606 100%);
+  border: 1px solid #1e1e1e;
+  border-radius: 14px;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.exp-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #42e642, #429b42);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.exp-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(66, 230, 66, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(66, 230, 66, 0.08);
+}
+
+.exp-card:hover::before {
+  opacity: 1;
+}
+
+.exp-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.exp-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(66, 230, 66, 0.12), rgba(66, 155, 66, 0.05));
+  border: 1px solid rgba(66, 230, 66, 0.22);
+  color: #42e642;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.exp-card:hover .exp-icon-wrap {
+  background: linear-gradient(135deg, rgba(66, 230, 66, 0.22), rgba(66, 155, 66, 0.12));
+  border-color: rgba(66, 230, 66, 0.45);
+  transform: scale(1.05) rotate(-3deg);
+}
+
+.exp-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.exp-role {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.35;
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  transition: color 0.25s ease;
+}
+
+.exp-card:hover .exp-role {
+  color: #42e642;
+}
+
+.exp-company {
+  font-size: 13px;
+  font-weight: 600;
+  color: #42e642;
+  line-height: 1.4;
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.exp-period {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8b8b8;
+  background: #141414;
+  border: 1px solid #262626;
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  align-self: flex-start;
+  letter-spacing: 0.3px;
+}
+
+.exp-desc {
+  font-size: 13.5px;
+  color: #a0a0a0;
+  line-height: 1.65;
+  margin: 4px 0 0 0;
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Show More / Less Button */
+.exp-more-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.exp-more-btn {
+  padding: 11px 28px;
+  border-radius: 30px;
+  background: transparent;
+  border: 1.5px solid #42e642;
+  color: #42e642;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+  letter-spacing: 0.3px;
+}
+
+.exp-more-btn:hover {
+  background: #42e642;
+  color: #000;
+  box-shadow: 0 0 18px rgba(66, 230, 66, 0.4);
+  transform: translateY(-2px);
+}
+
+.exp-more-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Loading & Empty States */
+.exp-loading,
+.exp-empty {
+  width: 100%;
+  text-align: center;
+  color: #a0a0a0;
+  font-size: 14px;
+  padding: 50px 20px;
+  border: 1px dashed #262626;
+  border-radius: 14px;
+  background: #080808;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .exp-section {
+    padding: 90px 24px 50px 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .exp-section {
+    padding: 80px 16px 45px 16px;
+    min-height: auto;
+  }
+
+  .exp-header h2 {
+    font-size: 24px;
+  }
+
+  .exp-timeline {
+    padding-left: 22px;
+  }
+
+  .exp-timeline::before {
+    left: 5px;
+  }
+
+  .exp-marker {
+    left: -22px;
+  }
+
+  .exp-card {
+    padding: 16px;
+  }
+
+  .exp-role {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .exp-section {
+    padding: 75px 10px 40px 10px;
+    gap: 24px;
+  }
+
+  .exp-header {
+    padding: 0 6px;
+  }
+
+  .exp-header h2 {
+    font-size: 22px;
+  }
+
+  .exp-header p {
+    font-size: 13px;
+  }
+
+  .exp-card {
+    padding: 14px;
+    gap: 8px;
+  }
+
+  .exp-card-head {
+    gap: 10px;
+  }
+
+  .exp-icon-wrap {
+    width: 32px;
+    height: 32px;
+  }
+
+  .exp-role {
+    font-size: 14px;
+  }
+
+  .exp-company {
+    font-size: 12px;
+  }
+
+  .exp-desc {
+    font-size: 12.5px;
+  }
+
+  .exp-more-btn {
+    width: 100%;
+    max-width: 260px;
+    padding: 12px 20px;
+  }
+}
