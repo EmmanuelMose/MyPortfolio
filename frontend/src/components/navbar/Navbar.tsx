@@ -29,7 +29,6 @@ const Navbar = () => {
   const [othersOpenDesktop, setOthersOpenDesktop] = useState(false);
   const [othersOpenMobile, setOthersOpenMobile] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-
   const [bannerText, setBannerText] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -173,7 +172,7 @@ const Navbar = () => {
               aria-label="Open menu"
               aria-expanded={mobileOpen}
             >
-              <Menu size={22} strokeWidth={2.5} />
+              <Menu size={20} strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -206,7 +205,7 @@ const Navbar = () => {
             onClick={closeMobile}
             aria-label="Close menu"
           >
-            <X size={22} strokeWidth={2.5} />
+            <X size={20} strokeWidth={2.5} />
           </button>
         </div>
 
