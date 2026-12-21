@@ -6,11 +6,12 @@ import "./DownloadRequestModal.css";
 type Props = {
   open: boolean;
   onClose: () => void;
+  requestType?: "CV" | "RESUME" | "CERTIFICATION";
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const DownloadRequestModal = ({ open, onClose }: Props) => {
+const DownloadRequestModal = ({ open, onClose, requestType = "CV" }: Props) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
@@ -19,6 +20,9 @@ const DownloadRequestModal = ({ open, onClose }: Props) => {
   const [submitted, setSubmitted] = useState(false);
 
   if (!open) return null;
+
+  const label = requestType === "RESUME" ? "Resume" : requestType === "CERTIFICATION" ? "Certification" : "CV";
+  const title = `Request ${label} Download`;
 
   const validate = () => {
     const next: { name?: string; email?: string; reason?: string } = {};
@@ -42,7 +46,7 @@ const DownloadRequestModal = ({ open, onClose }: Props) => {
     setSubmitting(true);
     try {
       const res = await submitDownloadRequest({
-        requestType: "CV",
+        requestType,
         requesterEmail: email.trim().toLowerCase(),
         requesterName: name.trim(),
         reason: reason.trim(),
@@ -96,7 +100,7 @@ const DownloadRequestModal = ({ open, onClose }: Props) => {
         ) : (
           <>
             <div className="drm-header">
-              <h2>Request CV Download</h2>
+              <h2>{title}</h2>
               <p>
                 Fill in the details below. Your request will be reviewed before a download link
                 is sent to your email.
@@ -147,7 +151,7 @@ const DownloadRequestModal = ({ open, onClose }: Props) => {
                     setReason(e.target.value);
                     if (errors.reason) setErrors({ ...errors, reason: undefined });
                   }}
-                  placeholder="Tell us why you'd like this CV. E.g., 'For a job opportunity at [Company]', 'For a recruitment reference', 'For a scholarship application', etc."
+                  placeholder={`Tell us why you'd like this ${label}.`}
                   rows={4}
                   disabled={submitting}
                   className={errors.reason ? "drm-input-error" : ""}
@@ -164,11 +168,7 @@ const DownloadRequestModal = ({ open, onClose }: Props) => {
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="drm-btn-primary"
-                  disabled={submitting}
-                >
+                <button type="submit" className="drm-btn-primary" disabled={submitting}>
                   {submitting ? "Submitting..." : "Submit Request"}
                 </button>
               </div>

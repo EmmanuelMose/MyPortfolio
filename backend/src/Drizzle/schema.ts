@@ -201,6 +201,7 @@ export const resume = pgTable("resume", {
   id: serial("id").primaryKey(),
   fileCloudinaryUrl: varchar("file_cloudinary_url", { length: 500 }).notNull(),
   fileUrl: varchar("file_url", { length: 500 }).notNull(),
+  originalFilename: varchar("original_filename", { length: 255 }),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

@@ -1,5 +1,4 @@
 import axios from "axios";
-import { ApiDomain } from "../../utils/APIDomain";
 
 export type DownloadRequestPayload = {
   requestType: "CV" | "RESUME" | "CERTIFICATION";

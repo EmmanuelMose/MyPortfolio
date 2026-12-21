@@ -6,7 +6,11 @@ import {
   updateResumeService,
   deleteResumeService,
 } from "./resume.service.js";
-import { uploadFile, streamCloudinaryFile } from "../utils/cloudinaryUpload.js";
+import {
+  uploadFile,
+  streamCloudinaryFile,
+  streamCloudinaryFileInline,
+} from "../utils/cloudinaryUpload.js";
 
 const URL_REGEX = /^https?:\/\/.+/i;
 
@@ -24,12 +28,45 @@ const isPdfOrDocMime = (mimetype: string): boolean =>
   mimetype ===
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+const resolveResumeFilename = (record: any, url: string): string => {
+  if (record?.originalFilename) return record.originalFilename;
+  const ext = (url.split("?")[0].split(".").pop() || "pdf").toLowerCase();
+  return `Resume_${record?.id ?? "file"}.${ext}`;
+};
+
 export const getResumeController = async (_req: Request, res: Response) => {
   try {
     const found = await getResumeService();
     res.json({ success: true, data: found });
   } catch (error: any) {
     res.status(404).json({ success: false, message: error.message || "Resume not found" });
+  }
+};
+
+export const viewResumeController = async (_req: Request, res: Response) => {
+  try {
+    const record = await getResumeService();
+    const url = record.fileCloudinaryUrl || record.fileUrl || "";
+    if (!url) {
+      return res.status(404).json({ success: false, message: "Resume file not uploaded" });
+    }
+
+    const filename = resolveResumeFilename(record, url);
+
+    if (url.includes("res.cloudinary.com")) {
+      await streamCloudinaryFileInline(res, url, filename);
+    } else {
+      const upstream = await fetch(url);
+      if (!upstream.ok || !upstream.body) {
+        return res.status(502).json({ success: false, message: "Failed to fetch resume" });
+      }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/pdf");
+      res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+      res.end(buffer);
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || "Failed to load resume" });
   }
 };
 
@@ -44,6 +81,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
     }
 
     let fileCloudinaryUrl: string | null = null;
+    let originalFilename: string | null = null;
 
     if (req.file) {
       if (!isPdfOrDocMime(req.file.mimetype)) {
@@ -57,6 +95,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
         originalFilename: req.file.originalname,
       });
       fileCloudinaryUrl = uploadResult.secureUrl;
+      originalFilename = req.file.originalname;
     }
 
     if (!fileCloudinaryUrl && (!fileUrl || String(fileUrl).trim() === "")) {
@@ -72,6 +111,7 @@ export const createResumeController = async (req: AuthRequest, res: Response) =>
       {
         fileCloudinaryUrl,
         fileUrl: fileUrl ? String(fileUrl).trim() : null,
+        originalFilename,
         isActive: parsedActive ?? true,
       },
       req.user!.id,
@@ -99,6 +139,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
     }
 
     let fileCloudinaryUrl: string | undefined = undefined;
+    let originalFilename: string | undefined = undefined;
 
     if (req.file) {
       if (!isPdfOrDocMime(req.file.mimetype)) {
@@ -112,6 +153,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
         originalFilename: req.file.originalname,
       });
       fileCloudinaryUrl = uploadResult.secureUrl;
+      originalFilename = req.file.originalname;
     }
 
     const parsedActive = parseBoolean(isActive);
@@ -133,6 +175,7 @@ export const updateResumeController = async (req: AuthRequest, res: Response) =>
       {
         fileCloudinaryUrl,
         fileUrl: normalizedFileUrl,
+        originalFilename,
         isActive: parsedActive,
       },
       req.user!.id,
@@ -167,17 +210,11 @@ export const downloadResumeController = async (req: AuthRequest, res: Response) 
       return res.status(404).json({ success: false, message: "Resume file not uploaded" });
     }
 
-    let originalName = "Resume.pdf";
+    const originalName = resolveResumeFilename(record, url);
+
     if (url.includes("res.cloudinary.com")) {
-      const raw = url.split("?")[0].split("/").pop();
-      if (raw) {
-        const decoded = decodeURIComponent(raw);
-        if (decoded.includes(".")) originalName = decoded;
-      }
       await streamCloudinaryFile(res, url, originalName);
     } else {
-      const ext = (url.split("?")[0].split(".").pop() || "pdf").toLowerCase();
-      originalName = `Resume_${record.id}.${ext}`;
       const upstream = await fetch(url);
       if (!upstream.ok || !upstream.body) {
         return res.status(502).json({ success: false, message: "Failed to fetch resume" });

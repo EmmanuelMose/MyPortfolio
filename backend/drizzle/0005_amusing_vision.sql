@@ -1,0 +1,1 @@
+ALTER TABLE "resume" ADD COLUMN "original_filename" varchar(255);

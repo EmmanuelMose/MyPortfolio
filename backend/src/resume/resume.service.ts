@@ -10,7 +10,12 @@ export const getResumeService = async () => {
 };
 
 export const createResumeService = async (
-  data: { fileCloudinaryUrl?: string | null; fileUrl?: string | null; isActive?: boolean },
+  data: {
+    fileCloudinaryUrl?: string | null;
+    fileUrl?: string | null;
+    originalFilename?: string | null;
+    isActive?: boolean;
+  },
   adminId: number,
   ipAddress: string
 ) => {
@@ -22,6 +27,7 @@ export const createResumeService = async (
     .values({
       fileCloudinaryUrl: data.fileCloudinaryUrl || "",
       fileUrl: data.fileUrl || "",
+      originalFilename: data.originalFilename || null,
       isActive: data.isActive ?? true,
     })
     .returning();
@@ -40,7 +46,12 @@ export const createResumeService = async (
 };
 
 export const updateResumeService = async (
-  data: { fileCloudinaryUrl?: string | null; fileUrl?: string | null; isActive?: boolean },
+  data: {
+    fileCloudinaryUrl?: string | null;
+    fileUrl?: string | null;
+    originalFilename?: string | null;
+    isActive?: boolean;
+  },
   adminId: number,
   ipAddress: string
 ) => {
@@ -69,6 +80,7 @@ export const updateResumeService = async (
     if (data.fileUrl === undefined) updates.fileUrl = "";
   }
   if (data.fileUrl !== undefined) updates.fileUrl = data.fileUrl ?? "";
+  if (data.originalFilename !== undefined) updates.originalFilename = data.originalFilename;
   if (data.isActive !== undefined) updates.isActive = data.isActive;
 
   const [updated] = await db

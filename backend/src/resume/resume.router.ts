@@ -3,6 +3,7 @@ import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { uploadSingle } from "../middleware/upload.middleware.js";
 import {
   getResumeController,
+  viewResumeController,
   createResumeController,
   updateResumeController,
   deleteResumeController,
@@ -12,6 +13,7 @@ import {
 const resumeRouter = Router();
 
 resumeRouter.get("/", getResumeController);
+resumeRouter.get("/view", viewResumeController);
 
 resumeRouter.get(
   "/download",
