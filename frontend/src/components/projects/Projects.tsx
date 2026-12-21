@@ -109,7 +109,7 @@ const Projects = () => {
 
                 const techs = project.techStack
                   ? project.techStack
-                      .split(",")
+                      .split(/[,\s]+/)
                       .map((t) => t.trim())
                       .filter(Boolean)
                   : [];

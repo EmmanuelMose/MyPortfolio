@@ -17,7 +17,8 @@ export const fetchCertifications = async (): Promise<Certification[]> => {
   const response = await axios.get(`${ApiDomain}/certifications`);
   if (response.data?.success && Array.isArray(response.data.data)) {
     return response.data.data.sort(
-      (a: Certification, b: Certification) => a.displayOrder - b.displayOrder
+      (a: Certification, b: Certification) =>
+        a.displayOrder - b.displayOrder
     );
   }
   return [];

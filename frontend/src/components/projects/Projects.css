@@ -14,7 +14,6 @@
   font-family: "Poppins", sans-serif;
 }
 
-/* Header */
 .projects-header {
   display: flex;
   flex-direction: column;
@@ -60,7 +59,6 @@
   text-align: left;
 }
 
-/* Resume sentence + inline underlined actions */
 .projects-resume {
   width: 100%;
   padding: 16px 22px;
@@ -109,7 +107,6 @@
   letter-spacing: 0.2px;
 }
 
-/* Grid: 3 full-width columns on desktop */
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -119,7 +116,6 @@
   box-sizing: border-box;
 }
 
-/* Card */
 .project-card {
   display: flex;
   flex-direction: column;
@@ -171,7 +167,6 @@
   opacity: 1;
 }
 
-/* Image */
 .project-image-wrap {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -207,7 +202,6 @@
   opacity: 0.8;
 }
 
-/* Content */
 .project-content {
   padding: 16px 18px 18px;
   display: flex;
@@ -261,7 +255,6 @@
   color: #c4c4c4;
 }
 
-/* Tech stack chips — wrap cleanly like cards 2 & 3 */
 .project-techs {
   display: flex;
   flex-wrap: wrap;
@@ -301,7 +294,6 @@
   transform: translateY(-1px);
 }
 
-/* Links */
 .project-links {
   display: flex;
   gap: 8px;
@@ -354,7 +346,6 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
-/* Show More / Less */
 .projects-more-wrap {
   display: flex;
   justify-content: center;
@@ -387,7 +378,6 @@
   transform: translateY(0) scale(0.97);
 }
 
-/* Loading / Empty */
 .projects-loading,
 .projects-empty {
   width: 100%;
@@ -401,7 +391,6 @@
   box-sizing: border-box;
 }
 
-/* Responsive */
 @media (max-width: 1200px) {
   .projects-grid {
     gap: 16px;

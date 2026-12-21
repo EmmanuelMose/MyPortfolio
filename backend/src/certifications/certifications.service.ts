@@ -1,11 +1,10 @@
 import db from "../Drizzle/db.js";
 import { certifications, activityLogs } from "../Drizzle/schema.js";
 import { eq, asc } from "drizzle-orm";
-import { deleteFromCloudinary, extractPublicId } from "../utils/cloudinaryUpload.js";
-
-const isSuperAdminEmail = (email: string) =>
-  !!process.env.SUPER_ADMIN_EMAIL &&
-  email.trim().toLowerCase() === process.env.SUPER_ADMIN_EMAIL.toLowerCase();
+import {
+  deleteFromCloudinary,
+  extractPublicId,
+} from "../utils/cloudinaryUpload.js";
 
 const logActivity = async (
   userType: string,
@@ -114,7 +113,8 @@ export const updateCertificationService = async (
   if (data.title !== undefined) updates.title = data.title;
   if (data.issuer !== undefined) updates.issuer = data.issuer;
   if (data.description !== undefined) updates.description = data.description;
-  if (data.imageCloudinaryUrl !== undefined) updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
+  if (data.imageCloudinaryUrl !== undefined)
+    updates.imageCloudinaryUrl = data.imageCloudinaryUrl;
   if (data.imageUrl !== undefined) updates.imageUrl = data.imageUrl;
   if (data.displayOrder !== undefined) updates.displayOrder = data.displayOrder;
 
@@ -135,7 +135,11 @@ export const updateCertificationService = async (
   return updatedCert;
 };
 
-export const deleteCertificationService = async (id: number, adminId: number, ipAddress: string) => {
+export const deleteCertificationService = async (
+  id: number,
+  adminId: number,
+  ipAddress: string
+) => {
   const existingCert = await db.query.certifications.findFirst({
     where: eq(certifications.id, id),
   });
