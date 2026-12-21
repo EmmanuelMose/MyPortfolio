@@ -19,7 +19,8 @@ export const fetchEducation = async (): Promise<EducationItem[]> => {
   const response = await axios.get(`${ApiDomain}/education`);
   if (response.data?.success && Array.isArray(response.data.data)) {
     return response.data.data.sort(
-      (a: EducationItem, b: EducationItem) => a.displayOrder - b.displayOrder
+      (a: EducationItem, b: EducationItem) =>
+        a.displayOrder - b.displayOrder
     );
   }
   return [];
