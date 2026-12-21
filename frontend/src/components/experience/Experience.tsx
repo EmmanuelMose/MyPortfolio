@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
-import { fetchExperience, type ExperienceItem } from "../../Features/experience/experience";
+import {
+  fetchExperience,
+  type ExperienceItem,
+} from "../../Features/experience/experience";
+import {
+  fetchResume,
+  getResumeViewUrl,
+  type ResumeRecord,
+} from "../../Features/resume/resume";
 import { Briefcase } from "lucide-react";
+import DownloadRequestModal from "../download-request-modal/DownloadRequestModal";
 import "./Experience.css";
 
 const INITIAL_VISIBLE = 3;
@@ -38,6 +47,9 @@ const Experience = () => {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
+  const [resume, setResume] = useState<ResumeRecord | null>(null);
+  const [resumeLoading, setResumeLoading] = useState(true);
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -53,6 +65,27 @@ const Experience = () => {
     load();
   }, []);
 
+  useEffect(() => {
+    const loadResume = async () => {
+      try {
+        const data = await fetchResume();
+        setResume(data);
+      } finally {
+        setResumeLoading(false);
+      }
+    };
+
+    loadResume();
+  }, []);
+
+  const hasResumeFile = !!(resume?.fileCloudinaryUrl || resume?.fileUrl);
+
+  const handleViewResume = () => {
+    const url = getResumeViewUrl();
+    const hash = "#toolbar=0&navpanes=0&scrollbar=0";
+    window.open(`${url}${hash}`, "_blank", "noopener,noreferrer");
+  };
+
   if (loading) {
     return (
       <section className="exp-section" id="experience">
@@ -64,73 +97,106 @@ const Experience = () => {
     );
   }
 
-  if (experiences.length === 0) {
-    return (
+  const visibleExperiences = showAll
+    ? experiences
+    : experiences.slice(0, INITIAL_VISIBLE);
+  const hasMore = experiences.length > INITIAL_VISIBLE;
+
+  return (
+    <>
       <section className="exp-section" id="experience">
         <div className="exp-header">
           <h2>Experience</h2>
           <p>My professional journey — companies, roles, and what I did there.</p>
         </div>
-        <div className="exp-empty">No experience added yet.</div>
-      </section>
-    );
-  }
 
-  const visibleExperiences = showAll ? experiences : experiences.slice(0, INITIAL_VISIBLE);
-  const hasMore = experiences.length > INITIAL_VISIBLE;
+        {!resumeLoading && hasResumeFile && (
+          <div className="exp-resume">
+            <p className="exp-resume-text">
+              Here is my professional journey — companies, roles, and what I did there. You can
+              get the same information about my works on my resume,{" "}
+              <button
+                type="button"
+                className="exp-resume-inline-btn"
+                onClick={() => setResumeModalOpen(true)}
+              >
+                Download Resume
+              </button>{" "}
+              or{" "}
+              <button
+                type="button"
+                className="exp-resume-inline-btn"
+                onClick={handleViewResume}
+              >
+                View Resume
+              </button>{" "}
+              right in your browser.
+            </p>
+          </div>
+        )}
 
-  return (
-    <section className="exp-section" id="experience">
-      <div className="exp-header">
-        <h2>Experience</h2>
-        <p>My professional journey — companies, roles, and what I did there.</p>
-      </div>
+        {experiences.length === 0 ? (
+          <div className="exp-empty">No experience added yet.</div>
+        ) : (
+          <>
+            <div className="exp-timeline">
+              {visibleExperiences.map((exp, index) => {
+                const period = formatPeriod(exp.startDate, exp.endDate);
 
-      <div className="exp-timeline">
-        {visibleExperiences.map((exp) => {
-          const period = formatPeriod(exp.startDate, exp.endDate);
+                return (
+                  <div
+                    className="exp-item"
+                    key={exp.id}
+                    style={{ animationDelay: `${index * 0.08}s` }}
+                  >
+                    <div className="exp-marker">
+                      <div className="exp-dot" />
+                    </div>
 
-          return (
-            <div className="exp-item" key={exp.id}>
-              <div className="exp-marker">
-                <div className="exp-dot" />
-              </div>
+                    <div className="exp-card">
+                      <div className="exp-card-head">
+                        <div className="exp-icon-wrap">
+                          <Briefcase size={16} />
+                        </div>
+                        <div className="exp-title-block">
+                          <h3 className="exp-role">{exp.roleTitle}</h3>
+                          <span className="exp-company">{exp.companyName}</span>
+                        </div>
+                      </div>
 
-              <div className="exp-card">
-                <div className="exp-card-head">
-                  <div className="exp-icon-wrap">
-                    <Briefcase size={16} />
+                      {period && <div className="exp-period">{period}</div>}
+
+                      {exp.description && (
+                        <p className="exp-desc">{exp.description}</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="exp-title-block">
-                    <h3 className="exp-role">{exp.roleTitle}</h3>
-                    <span className="exp-company">{exp.companyName}</span>
-                  </div>
-                </div>
-
-                {period && <div className="exp-period">{period}</div>}
-
-                {exp.description && (
-                  <p className="exp-desc">{exp.description}</p>
-                )}
-              </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
 
-      {hasMore && (
-        <div className="exp-more-wrap">
-          <button
-            className="exp-more-btn"
-            onClick={() => setShowAll((v) => !v)}
-          >
-            {showAll
-              ? "Show Less"
-              : `Show More (${experiences.length - INITIAL_VISIBLE})`}
-          </button>
-        </div>
-      )}
-    </section>
+            {hasMore && (
+              <div className="exp-more-wrap">
+                <button
+                  className="exp-more-btn"
+                  onClick={() => setShowAll((v) => !v)}
+                >
+                  {showAll
+                    ? "Show Less"
+                    : `Show More (${experiences.length - INITIAL_VISIBLE})`}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <DownloadRequestModal
+        open={resumeModalOpen}
+        onClose={() => setResumeModalOpen(false)}
+        requestType="RESUME"
+      />
+    </>
   );
 };
 

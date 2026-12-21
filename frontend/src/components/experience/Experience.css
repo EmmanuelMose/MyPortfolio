@@ -1,29 +1,30 @@
 .exp-section {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 22px;
   width: 100%;
-  min-height: 100vh;
-  padding: 100px 40px 60px 40px;
+  max-width: 100%;
+  min-height: auto;
+  padding: 20px 40px 50px 40px;
   color: #fff;
   background-color: #000;
   box-sizing: border-box;
   position: relative;
   scroll-margin-top: 80px;
-  font-family: 'Poppins', sans-serif;
+  font-family: "Poppins", sans-serif;
 }
 
 .exp-header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   text-align: left;
 }
 
 .exp-header h2 {
-  font-size: clamp(26px, 3.5vw, 38px);
+  font-size: clamp(22px, 2.2vw, 30px);
   font-weight: 700;
   color: #fff;
   margin: 0;
@@ -37,31 +38,84 @@
   content: "";
   position: absolute;
   left: 0;
-  bottom: -6px;
+  bottom: -5px;
   width: 60%;
   height: 3px;
   background: linear-gradient(90deg, #42e642, transparent);
   border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.exp-header:hover h2::after {
+  width: 100%;
 }
 
 .exp-header p {
-  font-size: clamp(14px, 1.5vw, 16px);
+  font-size: clamp(13px, 1.3vw, 14.5px);
   color: #a0a0a0;
-  margin: 8px 0 0 0;
-  max-width: 550px;
-  line-height: 1.6;
+  margin: 6px 0 0 0;
+  max-width: 520px;
+  line-height: 1.55;
   text-align: left;
 }
 
-/* Timeline */
+.exp-resume {
+  width: 100%;
+  padding: 16px 22px;
+  background: linear-gradient(90deg, rgba(66, 230, 66, 0.06) 0%, rgba(12, 12, 12, 0.9) 45%);
+  border: 1px solid #1e1e1e;
+  border-left: 3px solid #42e642;
+  border-radius: 10px;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.exp-resume:hover {
+  border-color: rgba(66, 230, 66, 0.35);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(66, 230, 66, 0.08);
+}
+
+.exp-resume-text {
+  font-size: 13.5px;
+  color: #b8b8b8;
+  line-height: 1.85;
+  margin: 0;
+  text-align: left;
+}
+
+.exp-resume-inline-btn {
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 700;
+  color: #42e642;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  transition: color 0.25s ease, text-shadow 0.25s ease, letter-spacing 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-resume-inline-btn:hover,
+.exp-resume-inline-btn:active {
+  color: #fff;
+  text-shadow: 0 0 14px rgba(66, 230, 66, 0.7);
+  letter-spacing: 0.2px;
+}
+
 .exp-timeline {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 4px;
   position: relative;
   padding-left: 28px;
+  box-sizing: border-box;
 }
 
 .exp-timeline::before {
@@ -79,12 +133,25 @@
   position: relative;
   display: flex;
   width: 100%;
+  opacity: 0;
+  animation: expItemIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes expItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .exp-marker {
   position: absolute;
   left: -28px;
-  top: 24px;
+  top: 22px;
   width: 16px;
   height: 16px;
   display: flex;
@@ -109,20 +176,21 @@
   box-shadow: 0 0 16px rgba(66, 230, 66, 0.9);
 }
 
-/* Card */
 .exp-card {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px 22px;
+  gap: 8px;
+  padding: 16px 18px 18px;
   background: linear-gradient(180deg, #0c0c0c 0%, #060606 100%);
   border: 1px solid #1e1e1e;
-  border-radius: 14px;
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 12px;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease, box-shadow 0.35s ease;
   position: relative;
   overflow: hidden;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .exp-card::before {
@@ -135,12 +203,13 @@
   background: linear-gradient(90deg, #42e642, #429b42);
   opacity: 0;
   transition: opacity 0.3s ease;
+  z-index: 2;
 }
 
 .exp-card:hover {
   transform: translateX(4px);
-  border-color: rgba(66, 230, 66, 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(66, 230, 66, 0.08);
+  border-color: rgba(66, 230, 66, 0.4);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.7), 0 0 24px rgba(66, 230, 66, 0.1);
 }
 
 .exp-card:hover::before {
@@ -182,7 +251,7 @@
 }
 
 .exp-role {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
   margin: 0;
@@ -198,7 +267,7 @@
 }
 
 .exp-company {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #42e642;
   line-height: 1.4;
@@ -208,44 +277,55 @@
 }
 
 .exp-period {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #b8b8b8;
-  background: #141414;
+  background: rgba(20, 20, 20, 0.8);
   border: 1px solid #262626;
   padding: 4px 10px;
   border-radius: 6px;
   display: inline-block;
   align-self: flex-start;
   letter-spacing: 0.3px;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+
+.exp-card:hover .exp-period {
+  border-color: rgba(66, 230, 66, 0.4);
+  color: #42e642;
+  background: rgba(66, 230, 66, 0.06);
 }
 
 .exp-desc {
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: #a0a0a0;
-  line-height: 1.65;
+  line-height: 1.6;
   margin: 4px 0 0 0;
   text-align: left;
   word-break: break-word;
   overflow-wrap: anywhere;
   white-space: pre-line;
+  transition: color 0.3s ease;
 }
 
-/* Show More / Less Button */
+.exp-card:hover .exp-desc {
+  color: #c4c4c4;
+}
+
 .exp-more-wrap {
   display: flex;
   justify-content: center;
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .exp-more-btn {
-  padding: 11px 28px;
+  padding: 10px 26px;
   border-radius: 30px;
   background: transparent;
   border: 1.5px solid #42e642;
   color: #42e642;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -256,7 +336,7 @@
 .exp-more-btn:hover {
   background: #42e642;
   color: #000;
-  box-shadow: 0 0 18px rgba(66, 230, 66, 0.4);
+  box-shadow: 0 0 20px rgba(66, 230, 66, 0.45);
   transform: translateY(-2px);
 }
 
@@ -264,38 +344,37 @@
   transform: translateY(0) scale(0.97);
 }
 
-/* Loading & Empty States */
 .exp-loading,
 .exp-empty {
   width: 100%;
   text-align: center;
   color: #a0a0a0;
   font-size: 14px;
-  padding: 50px 20px;
+  padding: 40px 20px;
   border: 1px dashed #262626;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #080808;
+  box-sizing: border-box;
 }
 
-/* Responsive */
 @media (max-width: 992px) {
   .exp-section {
-    padding: 90px 24px 50px 24px;
+    padding: 16px 24px 45px 24px;
   }
 }
 
 @media (max-width: 768px) {
   .exp-section {
-    padding: 80px 16px 45px 16px;
-    min-height: auto;
+    padding: 14px 16px 40px 16px;
   }
 
   .exp-header h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .exp-timeline {
     padding-left: 22px;
+    gap: 16px;
   }
 
   .exp-timeline::before {
@@ -304,21 +383,31 @@
 
   .exp-marker {
     left: -22px;
+    top: 20px;
   }
 
   .exp-card {
-    padding: 16px;
+    padding: 14px 15px 16px;
   }
 
   .exp-role {
     font-size: 15px;
   }
+
+  .exp-resume {
+    padding: 14px 16px;
+  }
+
+  .exp-resume-text {
+    font-size: 13px;
+    line-height: 1.8;
+  }
 }
 
 @media (max-width: 480px) {
   .exp-section {
-    padding: 75px 10px 40px 10px;
-    gap: 24px;
+    padding: 12px 10px 35px 10px;
+    gap: 16px;
   }
 
   .exp-header {
@@ -326,7 +415,7 @@
   }
 
   .exp-header h2 {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .exp-header p {
@@ -334,8 +423,8 @@
   }
 
   .exp-card {
-    padding: 14px;
-    gap: 8px;
+    padding: 13px 14px;
+    gap: 7px;
   }
 
   .exp-card-head {
@@ -356,12 +445,42 @@
   }
 
   .exp-desc {
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .exp-more-btn {
     width: 100%;
     max-width: 260px;
-    padding: 12px 20px;
+    padding: 10px 20px;
+  }
+
+  .exp-resume {
+    padding: 12px 14px;
+  }
+
+  .exp-resume-text {
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-item,
+  .exp-dot,
+  .exp-card,
+  .exp-icon-wrap,
+  .exp-period,
+  .exp-desc,
+  .exp-resume,
+  .exp-resume-inline-btn,
+  .exp-more-btn,
+  .exp-card::before,
+  .exp-header h2::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .exp-item {
+    opacity: 1;
   }
 }

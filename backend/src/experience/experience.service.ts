@@ -95,7 +95,11 @@ export const updateExperienceService = async (
   return updatedExp;
 };
 
-export const deleteExperienceService = async (id: number, adminId: number, ipAddress: string) => {
+export const deleteExperienceService = async (
+  id: number,
+  adminId: number,
+  ipAddress: string
+) => {
   const existingExp = await db.query.experience.findFirst({
     where: eq(experience.id, id),
   });
