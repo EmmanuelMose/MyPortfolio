@@ -222,66 +222,106 @@ html {
 
 .navbar-banner {
   position: fixed;
-  top: 50%;
+  top: 86px;
   left: 50%;
-  transform: translate(-50%, -50%);
-  background: #0a0a0a;
-  border: 1px solid #42e642;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #0f0f0f 0%, #070707 100%);
+  border: 1px solid rgba(66, 230, 66, 0.4);
   border-top: 3px solid #42e642;
   border-radius: 14px;
-  padding: 18px 26px;
+  padding: 12px 16px 14px 14px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   z-index: 1000;
-  box-shadow: 0 20px 60px rgba(66, 230, 66, 0.28);
-  animation: bannerPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: min(420px, calc(100vw - 32px));
-  text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), 0 0 28px rgba(66, 230, 66, 0.16);
+  animation: bannerSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: min(460px, calc(100vw - 32px));
+  overflow: hidden;
 }
 
-.navbar-banner span {
-  font-size: 14.5px;
-  color: #ffffff;
+@keyframes bannerSlideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.navbar-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(66, 230, 66, 0.14);
+  border: 1.5px solid #42e642;
+  color: #42e642;
+  font-size: 14px;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(66, 230, 66, 0.35);
+}
+
+.navbar-banner-text {
+  font-size: 13.5px;
+  color: #f0f0f0;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
+  text-align: left;
+  flex: 1;
 }
 
-.navbar-banner button {
+.navbar-banner-btn {
   background: #42e642;
   color: #000;
   border: none;
-  padding: 8px 24px;
+  padding: 7px 16px;
   border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.navbar-banner button:hover,
-.navbar-banner button:active {
+.navbar-banner-btn:hover,
+.navbar-banner-btn:active {
   background: #3dd13d;
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(66, 230, 66, 0.45);
 }
 
-.navbar-banner button:focus-visible {
+.navbar-banner-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
-@keyframes bannerPop {
+.navbar-banner-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #42e642, #2a9b2a);
+  transform-origin: left;
+  animation: bannerProgress 5s linear forwards;
+}
+
+@keyframes bannerProgress {
   from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.9);
+    transform: scaleX(1);
   }
   to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: scaleX(0);
   }
 }
 
@@ -489,10 +529,10 @@ html {
     transform: translateX(3px);
   }
 
-  .navbar-banner button:hover,
-  .navbar-banner button:active {
+  .navbar-banner-btn:hover,
+  .navbar-banner-btn:active {
     background: #3dd13d;
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: 0 6px 18px rgba(66, 230, 66, 0.45);
   }
 }
@@ -536,6 +576,16 @@ html {
   .navbar-inner {
     padding: 0.55rem 0.85rem 0.55rem 16px;
   }
+
+  .navbar-banner {
+    top: 74px;
+    padding: 10px 12px 12px 10px;
+    gap: 10px;
+  }
+
+  .navbar-banner-text {
+    font-size: 12.5px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -553,17 +603,25 @@ html {
   }
 
   .navbar-banner {
-    padding: 14px 18px;
-    gap: 12px;
+    top: 68px;
+    max-width: calc(100vw - 20px);
+    padding: 10px 10px 12px 10px;
+    gap: 8px;
   }
 
-  .navbar-banner span {
-    font-size: 13px;
-  }
-
-  .navbar-banner button {
-    padding: 7px 18px;
+  .navbar-banner-icon {
+    width: 24px;
+    height: 24px;
     font-size: 12px;
+  }
+
+  .navbar-banner-text {
+    font-size: 12px;
+  }
+
+  .navbar-banner-btn {
+    padding: 6px 12px;
+    font-size: 11px;
   }
 
   .navbar-mobile {

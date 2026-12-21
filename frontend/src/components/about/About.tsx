@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { fetchAboutData, type AboutData } from "../../Features/about/about";
+import {
+  fetchTechnologies,
+  type Technology,
+} from "../../Features/technologies/technologies";
 import { getCvViewUrl } from "../../Features/download-requests/downloadRequests";
 import DownloadRequestModal from "../download-request-modal/DownloadRequestModal";
 import "./About.css";
@@ -23,6 +27,9 @@ const About = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [profileImageError, setProfileImageError] = useState(false);
+
+  const [technologies, setTechnologies] = useState<Technology[]>([]);
+  const [brokenImages, setBrokenImages] = useState<Set<number>>(new Set());
 
   const [roleIndex, setRoleIndex] = useState(0);
   const [displayText, setDisplayText] = useState("");
@@ -47,6 +54,18 @@ const About = () => {
 
   useEffect(() => {
     load();
+  }, []);
+
+  useEffect(() => {
+    const loadTech = async () => {
+      try {
+        const tech = await fetchTechnologies();
+        setTechnologies(tech);
+      } catch (err) {
+        console.error("Failed to load technologies", err);
+      }
+    };
+    loadTech();
   }, []);
 
   const skills = data?.skills || [];
@@ -78,6 +97,15 @@ const About = () => {
 
     return () => clearTimeout(timeout);
   }, [displayText, isDeleting, roleIndex, skills]);
+
+  const markBroken = (id: number) => {
+    setBrokenImages((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
 
   if (loading) {
     return (
@@ -115,6 +143,8 @@ const About = () => {
   const handleDownloadCv = () => {
     setDownloadModalOpen(true);
   };
+
+  const marqueeItems = technologies.length > 0 ? [...technologies, ...technologies] : [];
 
   return (
     <>
@@ -186,6 +216,37 @@ const About = () => {
             </div>
           </div>
         </div>
+
+        {marqueeItems.length > 0 && (
+          <div className="home-tech-marquee">
+            <div className="home-tech-track">
+              {marqueeItems.map((tech, idx) => {
+                const image = tech.imageCloudinaryUrl || tech.imageUrl || "";
+                const initial = (tech.name?.[0] || "?").toUpperCase();
+                const isBroken = brokenImages.has(tech.id);
+                const showImg = !!image && !isBroken;
+
+                return (
+                  <div className="home-tech-chip" key={`${tech.id}-${idx}`}>
+                    <div className="home-tech-icon-wrap">
+                      {showImg ? (
+                        <img
+                          src={image}
+                          alt={tech.name}
+                          className="home-tech-icon"
+                          onError={() => markBroken(tech.id)}
+                        />
+                      ) : (
+                        <span className="home-tech-fallback">{initial}</span>
+                      )}
+                    </div>
+                    <span className="home-tech-name">{tech.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <DownloadRequestModal

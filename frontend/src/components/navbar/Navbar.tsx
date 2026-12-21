@@ -8,20 +8,16 @@ type NavItem = {
 };
 
 const primaryNav: NavItem[] = [
-  { name: "Home", path: "#home" },
-  { name: "About", path: "#about" },
+  { name: "Home", path: "#about" },
   { name: "Projects", path: "#projects" },
   { name: "Certifications", path: "#certifications" },
   { name: "Experience", path: "#experience" },
-  { name: "Technologies", path: "#technologies" },
   { name: "Contact", path: "#contact" },
 ];
 
 const othersNav: NavItem[] = [
   { name: "Community Moments", path: "#community-moments" },
   { name: "Education", path: "#education" },
-  { name: "Gallery", path: "#gallery" },
-  { name: "Resume", path: "#resume" },
 ];
 
 const Navbar = () => {
@@ -87,8 +83,13 @@ const Navbar = () => {
     e.preventDefault();
     closeMobile();
 
-    if (path === "#home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    if (path === "#home" || path === "#about") {
+      const aboutEl = document.querySelector("#about");
+      if (aboutEl) {
+        aboutEl.scrollIntoView({ behavior: "smooth" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } else {
       const el = document.querySelector(path);
       if (el) {
@@ -107,9 +108,9 @@ const Navbar = () => {
       <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
         <div className="navbar-inner">
           <a
-            href="#home"
+            href="#about"
             className="navbar-brand"
-            onClick={(e) => handleLinkClick(e, "Home", "#home")}
+            onClick={(e) => handleLinkClick(e, "Home", "#about")}
           >
             <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
           </a>
@@ -179,9 +180,16 @@ const Navbar = () => {
       </header>
 
       {bannerText && (
-        <div className="navbar-banner">
-          <span>{bannerText}</span>
-          <button onClick={() => setBannerText(null)}>Okay</button>
+        <div className="navbar-banner" role="status" aria-live="polite">
+          <div className="navbar-banner-icon">i</div>
+          <span className="navbar-banner-text">{bannerText}</span>
+          <button
+            className="navbar-banner-btn"
+            onClick={() => setBannerText(null)}
+          >
+            Okay
+          </button>
+          <span className="navbar-banner-progress" />
         </div>
       )}
 
@@ -193,9 +201,9 @@ const Navbar = () => {
       >
         <div className="navbar-mobile-head">
           <a
-            href="#home"
+            href="#about"
             className="navbar-brand"
-            onClick={(e) => handleLinkClick(e, "Home", "#home")}
+            onClick={(e) => handleLinkClick(e, "Home", "#about")}
           >
             <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
           </a>

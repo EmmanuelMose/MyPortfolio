@@ -3,7 +3,6 @@ import About from "../components/about/About";
 import Projects from "../components/projects/Projects";
 import Certifications from "../components/certifications/Certifications";
 import Experience from "../components/experience/Experience";
-import Technologies from "../components/technologies/Technologies";
 import Contact from "../components/contact/Contact";
 import CommunityMoments from "../components/community-moments/CommunityMoments";
 import Education from "../components/education/Education";
@@ -18,7 +17,6 @@ const LandingPage = () => {
       <Experience />
       <CommunityMoments />
       <Education />
-      <Technologies />
       <Contact />
     </div>
   );
