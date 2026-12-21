@@ -16,6 +16,7 @@ export const createHeroProfileService = async (
     bio: string;
     cvCloudinaryUrl?: string | null;
     cvUploadUrl?: string | null;
+    cvOriginalFilename?: string | null;
     profileImageCloudinaryUrl?: string | null;
     profileImageUrl?: string | null;
   },
@@ -33,6 +34,7 @@ export const createHeroProfileService = async (
       bio: data.bio,
       cvCloudinaryUrl: data.cvCloudinaryUrl ?? "",
       cvUploadUrl: data.cvUploadUrl ?? "",
+      cvOriginalFilename: data.cvOriginalFilename ?? null,
       profileImageCloudinaryUrl: data.profileImageCloudinaryUrl ?? "",
       profileImageUrl: data.profileImageUrl ?? "",
     })
@@ -56,6 +58,7 @@ export const updateHeroProfileService = async (
     bio?: string;
     cvCloudinaryUrl?: string | null;
     cvUploadUrl?: string | null;
+    cvOriginalFilename?: string | null;
     profileImageCloudinaryUrl?: string | null;
     profileImageUrl?: string | null;
   },
@@ -89,7 +92,9 @@ export const updateHeroProfileService = async (
   if (data.bio !== undefined) updates.bio = data.bio;
   if (data.cvCloudinaryUrl !== undefined) updates.cvCloudinaryUrl = data.cvCloudinaryUrl;
   if (data.cvUploadUrl !== undefined) updates.cvUploadUrl = data.cvUploadUrl;
-  if (data.profileImageCloudinaryUrl !== undefined) updates.profileImageCloudinaryUrl = data.profileImageCloudinaryUrl;
+  if (data.cvOriginalFilename !== undefined) updates.cvOriginalFilename = data.cvOriginalFilename;
+  if (data.profileImageCloudinaryUrl !== undefined)
+    updates.profileImageCloudinaryUrl = data.profileImageCloudinaryUrl;
   if (data.profileImageUrl !== undefined) updates.profileImageUrl = data.profileImageUrl;
 
   const [updatedProfile] = await db

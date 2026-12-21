@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { fetchAboutData, type AboutData } from "../../Features/about/about";
-import { Download } from "lucide-react";
+import { getCvViewUrl } from "../../Features/download-requests/downloadRequests";
+import DownloadRequestModal from "../download-request-modal/DownloadRequestModal";
 import "./About.css";
 
 const extractMessage = (err: any, fallback: string) => {
@@ -26,6 +27,8 @@ const About = () => {
   const [roleIndex, setRoleIndex] = useState(0);
   const [displayText, setDisplayText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -99,75 +102,97 @@ const About = () => {
   const profileImage = profile?.profileImageCloudinaryUrl || profile?.profileImageUrl || "";
   const showImage = !!profileImage && !profileImageError;
   const cvUrl = profile?.cvCloudinaryUrl || profile?.cvUploadUrl || "";
+  const hasCv = !!cvUrl;
 
   const isGreen = roleIndex % 2 === 0;
 
+  const handleViewCv = () => {
+    const url = getCvViewUrl();
+    const hash = "#toolbar=0&navpanes=0&scrollbar=0";
+    window.open(`${url}${hash}`, "_blank", "noopener,noreferrer");
+  };
+
+  const handleDownloadCv = () => {
+    setDownloadModalOpen(true);
+  };
+
   return (
-    <section className="home" id="about">
-      <div className="home-info">
-        <h1 className="greeting-text">{profile?.greeting || "Hi, I'm"}</h1>
-        <h1 className="profile-name">{profile?.fullName || "Emmanuel Guru"}</h1>
+    <>
+      <section className="home" id="about">
+        <div className="home-info">
+          <h1 className="greeting-text">{profile?.greeting || "Hi, I'm"}</h1>
+          <h1 className="profile-name">{profile?.fullName || "Emmanuel Guru"}</h1>
 
-        {skills.length > 0 && (
-          <h2 className="typewriter-wrapper">
-            <span className={`typewriter-text ${isGreen ? "color-green" : "color-white"}`}>
-              {displayText}
-              <span className="cursor">|</span>
-            </span>
-          </h2>
-        )}
-
-        <p className="bio-text">
-          {profile?.bio ||
-            "I'm a developer who loves building thoughtful, reliable products. This section is where I share my story — check back soon."}
-        </p>
-
-        <div className="btn-sci">
-          {cvUrl && (
-            <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="btn">
-              <Download size={14} style={{ marginRight: "6px", verticalAlign: "middle" }} />
-              Download CV
-            </a>
+          {skills.length > 0 && (
+            <h2 className="typewriter-wrapper">
+              <span className={`typewriter-text ${isGreen ? "color-green" : "color-white"}`}>
+                {displayText}
+                <span className="cursor">|</span>
+              </span>
+            </h2>
           )}
-          <div className="sci">
-            {socialLinks.map((s) => {
-              const icon = imageFor(s);
-              return (
-                <a
-                  key={s.id}
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={s.platformName}
-                >
-                  {icon ? (
-                    <img src={icon} alt={s.platformName} className="sci-icon" />
-                  ) : (
-                    <span>{initialOf(s.platformName)}</span>
-                  )}
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      </div>
 
-      <div className="home-img">
-        <div className="img-box">
-          <div className="img-item">
-            {showImage ? (
-              <img
-                src={profileImage}
-                alt={profile?.fullName || "Profile"}
-                onError={() => setProfileImageError(true)}
-              />
-            ) : (
-              <div className="img-fallback">{initialOf(profile?.fullName || "A")}</div>
+          <p className="bio-text">
+            {profile?.bio ||
+              "I'm a developer who loves building thoughtful, reliable products. This section is where I share my story — check back soon."}
+          </p>
+
+          <div className="btn-sci">
+            {hasCv && (
+              <>
+                <button type="button" className="btn" onClick={handleViewCv}>
+                  View CV
+                </button>
+                <button type="button" className="btn" onClick={handleDownloadCv}>
+                  Download CV
+                </button>
+              </>
             )}
+            <div className="sci">
+              {socialLinks.map((s) => {
+                const icon = imageFor(s);
+                return (
+                  <a
+                    key={s.id}
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={s.platformName}
+                  >
+                    {icon ? (
+                      <img src={icon} alt={s.platformName} className="sci-icon" />
+                    ) : (
+                      <span>{initialOf(s.platformName)}</span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+
+        <div className="home-img">
+          <div className="img-box">
+            <div className="img-item">
+              {showImage ? (
+                <img
+                  src={profileImage}
+                  alt={profile?.fullName || "Profile"}
+                  onError={() => setProfileImageError(true)}
+                />
+              ) : (
+                <div className="img-fallback">{initialOf(profile?.fullName || "A")}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <DownloadRequestModal
+        open={downloadModalOpen}
+        onClose={() => setDownloadModalOpen(false)}
+      />
+    </>
   );
 };
 

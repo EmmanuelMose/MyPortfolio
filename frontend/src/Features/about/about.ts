@@ -8,6 +8,7 @@ export type HeroProfile = {
   bio: string;
   cvCloudinaryUrl?: string | null;
   cvUploadUrl?: string | null;
+  cvOriginalFilename?: string | null;
   profileImageCloudinaryUrl?: string | null;
   profileImageUrl?: string | null;
   createdAt?: string;

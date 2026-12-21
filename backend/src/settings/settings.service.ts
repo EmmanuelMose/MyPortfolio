@@ -4,6 +4,27 @@ import { eq, inArray } from "drizzle-orm";
 
 const PUBLIC_SETTING_KEYS = ["super_admin_whatsapp", "site_title", "footer_copyright"];
 
+const DEFAULT_SETTINGS: { key: string; value: string }[] = [
+  { key: "downloads_enabled", value: "true" },
+  { key: "max_admin_limit", value: "5" },
+  { key: "site_title", value: "Emmanuel Guru Portfolio" },
+  { key: "maintenance_mode", value: "false" },
+];
+
+export const ensureDefaultSettingsService = async () => {
+  for (const item of DEFAULT_SETTINGS) {
+    const existing = await db.query.setting.findFirst({
+      where: eq(setting.settingKey, item.key),
+    });
+    if (!existing) {
+      await db
+        .insert(setting)
+        .values({ settingKey: item.key, settingValue: item.value })
+        .onConflictDoNothing();
+    }
+  }
+};
+
 export const getAllSettingsService = async () => {
   return await db.query.setting.findMany();
 };
@@ -60,9 +81,7 @@ export const bulkUpdateSettingsService = async (
   adminId: number,
   ipAddress: string
 ) => {
-  if (!settings || settings.length === 0) {
-    return [];
-  }
+  if (!settings || settings.length === 0) return [];
 
   const results = [];
 

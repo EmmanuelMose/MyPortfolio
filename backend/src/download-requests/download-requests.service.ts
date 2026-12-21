@@ -9,7 +9,7 @@ import {
   setting,
   registeredAdmins,
 } from "../Drizzle/schema.js";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { sendEmail } from "../mailer/mailer.js";
 
 const VALID_REQUEST_TYPES = ["CV", "RESUME", "CERTIFICATION"];
@@ -96,6 +96,26 @@ const getSuperAdminEmail = async (): Promise<string | null> => {
   return settingRow?.settingValue || process.env.SUPER_ADMIN_EMAIL || null;
 };
 
+const getApproverEmails = async (): Promise<string[]> => {
+  const emails = new Set<string>();
+
+  const superEmail = await getSuperAdminEmail();
+  if (superEmail) emails.add(superEmail.toLowerCase());
+
+  const approvers = await db.query.registeredAdmins.findMany({
+    where: and(
+      eq(registeredAdmins.isActive, true),
+      eq(registeredAdmins.canApproveDownloads, true)
+    ),
+  });
+
+  approvers.forEach((a) => {
+    if (a.email) emails.add(a.email.toLowerCase());
+  });
+
+  return Array.from(emails);
+};
+
 const logActivity = async (
   userType: string,
   userIdentifier: string,
@@ -167,6 +187,8 @@ export const createDownloadRequestService = async (
     requestType: string;
     targetId?: number | null;
     requesterEmail: string;
+    requesterName?: string | null;
+    reason?: string | null;
   },
   ipAddress: string
 ) => {
@@ -174,8 +196,26 @@ export const createDownloadRequestService = async (
     throw new Error(`requestType must be one of: ${VALID_REQUEST_TYPES.join(", ")}`);
   }
 
-  if (data.requestType === "CERTIFICATION" && !data.targetId) {
+  const normalizedTargetId: number | null =
+    data.targetId === undefined || data.targetId === null ? null : data.targetId;
+
+  if (data.requestType === "CERTIFICATION" && !normalizedTargetId) {
     throw new Error("targetId (certification ID) is required when requestType is CERTIFICATION");
+  }
+
+  const trimmedEmail = String(data.requesterEmail).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    throw new Error("Enter a valid email address");
+  }
+
+  const trimmedName = data.requesterName ? String(data.requesterName).trim() : "";
+  if (trimmedName.length < 2) {
+    throw new Error("Please enter your full name");
+  }
+
+  const trimmedReason = data.reason ? String(data.reason).trim() : "";
+  if (trimmedReason.length < 10) {
+    throw new Error("Please provide a reason (at least 10 characters)");
   }
 
   const enabledSetting = await db.query.setting.findFirst({
@@ -186,12 +226,11 @@ export const createDownloadRequestService = async (
   }
 
   const existing = await db.query.downloadRequests.findFirst({
-    where: (req, { and, eq }) =>
-      and(
-        eq(req.requesterEmail, data.requesterEmail),
-        eq(req.requestType, data.requestType),
-        eq(req.status, "PENDING")
-      ),
+    where: and(
+      eq(downloadRequests.requesterEmail, trimmedEmail),
+      eq(downloadRequests.requestType, data.requestType),
+      eq(downloadRequests.status, "PENDING")
+    ),
   });
   if (existing) {
     throw new Error("You already have a pending request for this resource. Please wait for approval.");
@@ -201,25 +240,62 @@ export const createDownloadRequestService = async (
     .insert(downloadRequests)
     .values({
       requestType: data.requestType,
-      targetId: data.targetId ?? null,
-      requesterEmail: data.requesterEmail,
+      targetId: normalizedTargetId,
+      requesterEmail: trimmedEmail,
+      requesterName: trimmedName,
+      reason: trimmedReason,
       status: "PENDING",
     })
     .returning();
 
-  const notifyEmail = await getSuperAdminEmail();
+  const resourceLabel = await resolveResourceLabel(data.requestType, normalizedTargetId);
 
-  if (notifyEmail) {
-    const html = emailShell(
+  const visitorHtml = emailShell(
+    "Your Request Has Been Received",
+    "Stay tuned — we are reviewing your request",
+    `
+      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${trimmedName}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Thank you for your request. Your application has been received and is currently being reviewed.</p>
+      ${detailsTable({
+        Resource: resourceLabel,
+        Status: "Pending Review",
+        "Submitted At": new Date().toLocaleString(),
+      })}
+      ${infoCard(
+        `<p style="margin:0 0 8px;color:#1f2937;font-size:13px;font-weight:600;">What happens next?</p>
+         <ul style="margin:8px 0 0;padding-left:20px;color:#64748b;font-size:13px;line-height:1.8;">
+           <li>An administrator will review your request</li>
+           <li>If approved, you will receive another email with a download link</li>
+           <li>Please remain reachable on <strong>${trimmedEmail}</strong> for updates</li>
+         </ul>`,
+        "#f59e0b"
+      )}
+      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">If you did not make this request, you can safely ignore this email.</p>
+    `
+  );
+
+  await sendEmail(
+    trimmedEmail,
+    `Your ${data.requestType} Request Has Been Received`,
+    `Your request for ${resourceLabel} has been received and is pending approval. Please stay connected to your email for updates.`,
+    visitorHtml
+  ).catch((err) => console.error("Failed to email visitor confirmation:", err));
+
+  const approverEmails = await getApproverEmails();
+
+  if (approverEmails.length > 0) {
+    const approverHtml = emailShell(
       "New Download Request",
       "Action required",
       `
-        <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-        <p style="margin:0 0 16px;color:#475569;">A new download request has been submitted and is awaiting approval.</p>
+        <p style="margin:0 0 16px;">Hello,</p>
+        <p style="margin:0 0 16px;color:#475569;">A new download request has been submitted and is awaiting your review.</p>
         ${detailsTable({
           "Request Type": data.requestType,
-          "Target ID": data.targetId ?? "N/A",
-          "Requester Email": data.requesterEmail,
+          Resource: resourceLabel,
+          "Requester Name": trimmedName,
+          "Requester Email": trimmedEmail,
+          Reason: trimmedReason,
           "Requested At": new Date().toLocaleString(),
         })}
         ${actionButton(
@@ -228,19 +304,24 @@ export const createDownloadRequestService = async (
         )}
       `
     );
-    await sendEmail(
-      notifyEmail,
-      `Download Request: ${data.requestType}`,
-      `New ${data.requestType} download request from ${data.requesterEmail}`,
-      html
-    ).catch((err) => console.error("Failed to notify super admin:", err));
+
+    await Promise.all(
+      approverEmails.map((email) =>
+        sendEmail(
+          email,
+          `Download Request: ${data.requestType} — ${trimmedName}`,
+          `New ${data.requestType} download request from ${trimmedName} <${trimmedEmail}>. Reason: ${trimmedReason}`,
+          approverHtml
+        ).catch((err) => console.error(`Failed to notify approver ${email}:`, err))
+      )
+    );
   }
 
   await logActivity(
     "visitor",
-    data.requesterEmail,
+    trimmedEmail,
     "REQUEST_DOWNLOAD",
-    `Requested download: ${data.requestType} (target: ${data.targetId ?? "N/A"})`,
+    `Requested download: ${data.requestType} (target: ${normalizedTargetId ?? "N/A"}) — ${trimmedName}`,
     ipAddress
   );
 
@@ -272,7 +353,7 @@ export const approveDownloadRequestService = async (
   if (!request) throw new Error("Download request not found");
   if (request.status !== "PENDING") throw new Error(`Request is already ${request.status}`);
 
-  await resolveFileUrl(request.requestType, request.targetId);
+  await resolveFileUrl(request.requestType, request.targetId ?? null);
 
   const token = crypto.randomBytes(32).toString("hex");
 
@@ -283,14 +364,17 @@ export const approveDownloadRequestService = async (
     .returning();
 
   const downloadLink = `${process.env.PUBLIC_FRONTEND_URL}/api/download-requests/download/${token}`;
-  const resourceLabel = await resolveResourceLabel(request.requestType, request.targetId);
+  const resourceLabel = await resolveResourceLabel(
+    request.requestType,
+    request.targetId ?? null
+  );
 
   const requesterHtml = emailShell(
     "Your Download Is Approved",
-    "Proceed to download",
+    "You can now download the file",
     `
-      <p style="margin:0 0 16px;">Hello,</p>
-      <p style="margin:0 0 16px;color:#475569;">Your download request has been approved.</p>
+      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${request.requesterName || "there"}</strong>,</p>
+      <p style="margin:0 0 16px;color:#475569;">Great news! Your download request has been <strong style="color:#0f9d58;">approved</strong>. Click the button below to download your file.</p>
       ${detailsTable({
         Resource: resourceLabel,
         Status: "Approved",
@@ -298,11 +382,12 @@ export const approveDownloadRequestService = async (
       })}
       ${actionButton(downloadLink, "Download Now")}
       ${infoCard(
-        `<p style="margin:0 0 8px;color:#1f2937;font-size:13px;font-weight:600;">Backup link:</p><p style="margin:0;word-break:break-all;color:#64748b;font-size:12px;">${downloadLink}</p>`,
+        `<p style="margin:0 0 8px;color:#1f2937;font-size:13px;font-weight:600;">Backup link:</p>
+         <p style="margin:0;word-break:break-all;color:#64748b;font-size:12px;">${downloadLink}</p>`,
         "#0f9d58"
       )}
       ${infoCard(
-        `<p style="margin:0;color:#64748b;font-size:13px;"><strong>Note:</strong> This link can only be used once.</p>`,
+        `<p style="margin:0;color:#64748b;font-size:13px;"><strong>Note:</strong> This link can only be used once. Please save the file after downloading.</p>`,
         "#f59e0b"
       )}
     `
@@ -324,11 +409,13 @@ export const approveDownloadRequestService = async (
       "Approval recorded",
       `
         <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-        <p style="margin:0 0 16px;color:#475569;">A download request has just been approved.</p>
+        <p style="margin:0 0 16px;color:#475569;">A download request has just been approved and the download link has been sent to the requester.</p>
         ${detailsTable({
           "Request ID": `#${id}`,
           Resource: resourceLabel,
+          "Requester Name": request.requesterName || "N/A",
           "Requester Email": request.requesterEmail,
+          Reason: request.reason || "N/A",
           "Approved By": approvedBy,
           "Approved At": new Date().toLocaleString(),
         })}
@@ -371,13 +458,16 @@ export const rejectDownloadRequestService = async (
     .where(eq(downloadRequests.id, id))
     .returning();
 
-  const resourceLabel = await resolveResourceLabel(request.requestType, request.targetId);
+  const resourceLabel = await resolveResourceLabel(
+    request.requestType,
+    request.targetId ?? null
+  );
 
   const requesterHtml = emailShell(
     "Your Download Request Was Declined",
     "Request not approved",
     `
-      <p style="margin:0 0 16px;">Hello,</p>
+      <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${request.requesterName || "there"}</strong>,</p>
       <p style="margin:0 0 16px;color:#475569;">Unfortunately, your download request was not approved at this time.</p>
       ${detailsTable({
         Resource: resourceLabel,
@@ -411,7 +501,9 @@ export const rejectDownloadRequestService = async (
         ${detailsTable({
           "Request ID": `#${id}`,
           Resource: resourceLabel,
+          "Requester Name": request.requesterName || "N/A",
           "Requester Email": request.requesterEmail,
+          Reason: request.reason || "N/A",
           "Declined By": rejectedBy,
           "Declined At": new Date().toLocaleString(),
         })}
@@ -447,7 +539,11 @@ export const downloadByTokenService = async (token: string, ipAddress: string) =
     throw new Error(`Request is ${request.status}, not available for download`);
   }
 
-  const fileUrl = await resolveFileUrl(request.requestType, request.targetId);
+  const fileUrl = await resolveFileUrl(request.requestType, request.targetId ?? null);
+  const resourceLabel = await resolveResourceLabel(
+    request.requestType,
+    request.targetId ?? null
+  );
 
   await db
     .update(downloadRequests)
@@ -461,6 +557,32 @@ export const downloadByTokenService = async (token: string, ipAddress: string) =
     `Downloaded ${request.requestType} via token`,
     ipAddress
   );
+
+  const superEmail = await getSuperAdminEmail();
+  if (superEmail) {
+    const superHtml = emailShell(
+      "File Downloaded by Visitor",
+      "Download completed",
+      `
+        <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
+        <p style="margin:0 0 16px;color:#475569;">A visitor has completed the download of an approved file.</p>
+        ${detailsTable({
+          "Request ID": `#${request.id}`,
+          Resource: resourceLabel,
+          "Requester Name": request.requesterName || "N/A",
+          "Requester Email": request.requesterEmail,
+          "Downloaded At": new Date().toLocaleString(),
+        })}
+      `
+    );
+
+    await sendEmail(
+      superEmail,
+      `File Downloaded — ${request.requestType}`,
+      `${request.requesterEmail} downloaded ${resourceLabel}`,
+      superHtml
+    ).catch((err) => console.error("Failed to notify super admin of download:", err));
+  }
 
   return { fileUrl, requestType: request.requestType };
 };

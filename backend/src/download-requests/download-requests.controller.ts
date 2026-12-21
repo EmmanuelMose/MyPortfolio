@@ -19,7 +19,7 @@ const parseId = (id: string | string[] | undefined): number | null => {
 
 export const createDownloadRequestController = async (req: Request, res: Response) => {
   try {
-    const { requestType, targetId, requesterEmail } = req.body;
+    const { requestType, targetId, requesterEmail, requesterName, reason } = req.body;
 
     if (!requestType || !requesterEmail) {
       return res.status(400).json({
@@ -28,11 +28,27 @@ export const createDownloadRequestController = async (req: Request, res: Respons
       });
     }
 
+    if (!requesterName || String(requesterName).trim().length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter your full name",
+      });
+    }
+
+    if (!reason || String(reason).trim().length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a reason (at least 10 characters)",
+      });
+    }
+
     const newRequest = await createDownloadRequestService(
       {
         requestType,
         targetId: targetId ? parseInt(String(targetId), 10) : null,
         requesterEmail,
+        requesterName,
+        reason,
       },
       req.ip || "unknown"
     );
@@ -40,10 +56,13 @@ export const createDownloadRequestController = async (req: Request, res: Respons
     res.status(201).json({
       success: true,
       data: newRequest,
-      message: "Request submitted. You will receive an email once approved.",
+      message:
+        "Request submitted. Please stay connected to your email — you will be notified once approved.",
     });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to submit request" });
+    res
+      .status(400)
+      .json({ success: false, message: error.message || "Failed to submit request" });
   }
 };
 
@@ -52,7 +71,9 @@ export const getAllDownloadRequestsController = async (_req: AuthRequest, res: R
     const list = await getAllDownloadRequestsService();
     res.json({ success: true, data: list });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to load requests" });
+    res
+      .status(400)
+      .json({ success: false, message: error.message || "Failed to load requests" });
   }
 };
 
@@ -84,7 +105,9 @@ export const approveDownloadRequestController = async (req: AuthRequest, res: Re
       message: "Request approved and email sent to requester.",
     });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to approve request" });
+    res
+      .status(400)
+      .json({ success: false, message: error.message || "Failed to approve request" });
   }
 };
 
@@ -98,7 +121,9 @@ export const rejectDownloadRequestController = async (req: AuthRequest, res: Res
     const updated = await rejectDownloadRequestService(id, req.user!.id, req.ip || "unknown");
     res.json({ success: true, data: updated, message: "Request rejected." });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to reject request" });
+    res
+      .status(400)
+      .json({ success: false, message: error.message || "Failed to reject request" });
   }
 };
 
@@ -112,7 +137,10 @@ export const downloadByTokenController = async (req: Request, res: Response) => 
     const result = await downloadByTokenService(token, req.ip || "unknown");
     return res.redirect(result.fileUrl);
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Invalid or expired download token" });
+    res.status(400).json({
+      success: false,
+      message: error.message || "Invalid or expired download token",
+    });
   }
 };
 
@@ -126,7 +154,9 @@ export const deleteDownloadRequestController = async (req: AuthRequest, res: Res
     await deleteDownloadRequestService(id, req.user!.id, req.ip || "unknown");
     res.json({ success: true, message: "Download request deleted." });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to delete request" });
+    res
+      .status(400)
+      .json({ success: false, message: error.message || "Failed to delete request" });
   }
 };
 
@@ -143,7 +173,10 @@ export const superAdminDirectDownloadController = async (req: AuthRequest, res: 
         ? parseInt(String(targetId), 10)
         : null;
 
-    if (targetId !== undefined && (parsedTargetId === null || isNaN(parsedTargetId) || parsedTargetId <= 0)) {
+    if (
+      targetId !== undefined &&
+      (parsedTargetId === null || isNaN(parsedTargetId) || parsedTargetId <= 0)
+    ) {
       return res.status(400).json({ success: false, message: "Invalid targetId" });
     }
 

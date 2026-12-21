@@ -3,6 +3,7 @@ import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { uploadFields } from "../middleware/upload.middleware.js";
 import {
   getHeroProfileController,
+  viewHeroCvController,
   createHeroProfileController,
   updateHeroProfileController,
   deleteHeroProfileController,
@@ -12,6 +13,7 @@ import {
 const heroProfileRouter = Router();
 
 heroProfileRouter.get("/", getHeroProfileController);
+heroProfileRouter.get("/cv/view", viewHeroCvController);
 
 heroProfileRouter.get(
   "/download-cv",

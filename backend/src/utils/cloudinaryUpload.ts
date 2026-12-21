@@ -137,6 +137,43 @@ export const extractPublicId = (url: string): string => {
   }
 };
 
+const resolvePublicIdAndFormat = (secureUrl: string): {
+  publicId: string;
+  format: string;
+  resourceType: "image" | "raw";
+  isPdf: boolean;
+} => {
+  const isPdf = /\.pdf(\?|$)/i.test(secureUrl);
+  const resourceType: "image" | "raw" = isPdf ? "image" : "raw";
+
+  const publicIdWithExt = extractPublicId(secureUrl);
+  const lastDot = publicIdWithExt.lastIndexOf(".");
+  const publicId = lastDot === -1 ? publicIdWithExt : publicIdWithExt.slice(0, lastDot);
+  const format = lastDot === -1 ? "pdf" : publicIdWithExt.slice(lastDot + 1);
+
+  return { publicId, format, resourceType, isPdf };
+};
+
+const buildSignedUrl = (
+  secureUrl: string,
+  attachment: boolean
+): { signedUrl: string; isPdf: boolean } => {
+  const { publicId, format, resourceType, isPdf } = resolvePublicIdAndFormat(secureUrl);
+
+  const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: resourceType,
+    type: "upload",
+    attachment,
+  });
+
+  return { signedUrl, isPdf };
+};
+
+const safeName = (downloadName: string): string => {
+  const cleaned = downloadName.replace(/[^\w.\-() ]/g, "_").trim();
+  return cleaned || "download";
+};
+
 export const streamCloudinaryFile = async (
   res: Response,
   secureUrl: string,
@@ -147,19 +184,7 @@ export const streamCloudinaryFile = async (
     return;
   }
 
-  const isPdf = /\.pdf(\?|$)/i.test(secureUrl);
-  const resourceType: "image" | "raw" = isPdf ? "image" : "raw";
-
-  const publicIdWithExt = extractPublicId(secureUrl);
-  const lastDot = publicIdWithExt.lastIndexOf(".");
-  const publicId = lastDot === -1 ? publicIdWithExt : publicIdWithExt.slice(0, lastDot);
-  const format = lastDot === -1 ? "pdf" : publicIdWithExt.slice(lastDot + 1);
-
-  const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
-    resource_type: resourceType,
-    type: "upload",
-    attachment: true,
-  });
+  const { signedUrl, isPdf } = buildSignedUrl(secureUrl, true);
 
   const upstream = await fetch(signedUrl);
   if (!upstream.ok || !upstream.body) {
@@ -171,15 +196,52 @@ export const streamCloudinaryFile = async (
     upstream.headers.get("content-type") ||
     (isPdf ? "application/pdf" : "application/octet-stream");
 
-  const safeName = downloadName.replace(/[^\w.\-]/g, "_") || "download";
+  const name = safeName(downloadName);
   const buffer = Buffer.from(await upstream.arrayBuffer());
 
   res.setHeader("Content-Type", contentType);
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`
+    `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`
   );
   res.setHeader("Content-Length", String(buffer.length));
+  res.end(buffer);
+};
+
+export const streamCloudinaryFileInline = async (
+  res: Response,
+  secureUrl: string,
+  filename: string
+): Promise<void> => {
+  if (!secureUrl) {
+    res.status(404).json({ success: false, message: "File not available" });
+    return;
+  }
+
+  const { signedUrl, isPdf } = buildSignedUrl(secureUrl, false);
+
+  const upstream = await fetch(signedUrl);
+  if (!upstream.ok || !upstream.body) {
+    res.status(502).json({ success: false, message: "Failed to fetch file from storage" });
+    return;
+  }
+
+  const contentType =
+    upstream.headers.get("content-type") ||
+    (isPdf ? "application/pdf" : "application/octet-stream");
+
+  const name = safeName(filename);
+  const buffer = Buffer.from(await upstream.arrayBuffer());
+
+  res.setHeader("Content-Type", contentType);
+  res.setHeader(
+    "Content-Disposition",
+    `inline; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`
+  );
+  res.setHeader("Content-Length", String(buffer.length));
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Pragma", "no-cache");
   res.end(buffer);
 };
 

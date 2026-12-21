@@ -8,6 +8,7 @@ const Technologies = () => {
   const [technologies, setTechnologies] = useState<Technology[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -23,6 +24,15 @@ const Technologies = () => {
 
     load();
   }, []);
+
+  const markBroken = (id: number) => {
+    setBrokenImages((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
 
   if (loading) {
     return (
@@ -61,18 +71,18 @@ const Technologies = () => {
         {visibleTechs.map((tech) => {
           const image = tech.imageCloudinaryUrl || tech.imageUrl || "";
           const initial = (tech.name?.[0] || "?").toUpperCase();
+          const isBroken = brokenImages.has(tech.id);
+          const showImage = !!image && !isBroken;
 
           return (
             <div className="tech-card" key={tech.id}>
               <div className="tech-icon-wrap">
-                {image ? (
+                {showImage ? (
                   <img
                     src={image}
                     alt={tech.name}
                     className="tech-icon"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
+                    onError={() => markBroken(tech.id)}
                   />
                 ) : (
                   <span className="tech-icon-fallback">{initial}</span>

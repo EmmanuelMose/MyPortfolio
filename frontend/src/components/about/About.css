@@ -487,3 +487,26 @@ body {
     font-size: 3rem;
   }
 }
+.btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn + .btn {
+  margin-left: 10px;
+}
+
+@media (max-width: 480px) {
+  .btn + .btn {
+    margin-left: 0;
+  }
+  .btn-sci {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

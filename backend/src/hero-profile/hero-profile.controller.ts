@@ -6,7 +6,11 @@ import {
   updateHeroProfileService,
   deleteHeroProfileService,
 } from "./hero-profile.service.js";
-import { uploadFile, streamCloudinaryFile } from "../utils/cloudinaryUpload.js";
+import {
+  uploadFile,
+  streamCloudinaryFile,
+  streamCloudinaryFileInline,
+} from "../utils/cloudinaryUpload.js";
 
 const isPdfOrDocMime = (mimetype: string): boolean =>
   mimetype === "application/pdf" ||
@@ -20,6 +24,27 @@ export const getHeroProfileController = async (_req: Request, res: Response) => 
     res.json({ success: true, data: profile });
   } catch (error: any) {
     res.status(404).json({ success: false, message: error.message || "Hero profile not found" });
+  }
+};
+
+export const viewHeroCvController = async (_req: Request, res: Response) => {
+  try {
+    const profile = await getHeroProfileService();
+    const url = profile.cvCloudinaryUrl || profile.cvUploadUrl || "";
+
+    if (!url) {
+      return res.status(404).json({ success: false, message: "CV not uploaded" });
+    }
+
+    const filename =
+      profile.cvOriginalFilename ||
+      `${(profile.fullName || "CV").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "")}.${(
+        url.split("?")[0].split(".").pop() || "pdf"
+      ).toLowerCase()}`;
+
+    await streamCloudinaryFileInline(res, url, filename);
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || "Failed to load CV" });
   }
 };
 
@@ -46,9 +71,12 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
     const profileImageFile = files?.profileImageFile?.[0];
 
     let cvCloudinaryUrl: string | null = null;
+    let cvOriginalFilename: string | null = null;
     if (cvFile) {
       if (!isPdfOrDocMime(cvFile.mimetype)) {
-        return res.status(400).json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
+        return res
+          .status(400)
+          .json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
       }
       const isPdf = cvFile.mimetype === "application/pdf";
       const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/hero-cv", {
@@ -56,6 +84,7 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
         originalFilename: cvFile.originalname,
       });
       cvCloudinaryUrl = uploadResult.secureUrl;
+      cvOriginalFilename = cvFile.originalname;
     }
 
     let profileImageCloudinaryUrl: string | null = null;
@@ -81,6 +110,7 @@ export const createHeroProfileController = async (req: AuthRequest, res: Respons
         bio: String(bio).trim(),
         cvCloudinaryUrl,
         cvUploadUrl: cvUploadUrl ? String(cvUploadUrl).trim() : null,
+        cvOriginalFilename,
         profileImageCloudinaryUrl,
         profileImageUrl: profileImageUrl ? String(profileImageUrl).trim() : null,
       },
@@ -117,9 +147,12 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
     const profileImageFile = files?.profileImageFile?.[0];
 
     let cvCloudinaryUrl: string | undefined = undefined;
+    let cvOriginalFilename: string | undefined = undefined;
     if (cvFile) {
       if (!isPdfOrDocMime(cvFile.mimetype)) {
-        return res.status(400).json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
+        return res
+          .status(400)
+          .json({ success: false, message: "CV must be a PDF, DOC, or DOCX file" });
       }
       const isPdf = cvFile.mimetype === "application/pdf";
       const uploadResult = await uploadFile(cvFile.buffer, "myportfolio/hero-cv", {
@@ -127,6 +160,7 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
         originalFilename: cvFile.originalname,
       });
       cvCloudinaryUrl = uploadResult.secureUrl;
+      cvOriginalFilename = cvFile.originalname;
     }
 
     let profileImageCloudinaryUrl: string | undefined = undefined;
@@ -144,7 +178,9 @@ export const updateHeroProfileController = async (req: AuthRequest, res: Respons
         greeting: greeting !== undefined ? String(greeting).trim() : undefined,
         bio: bio !== undefined ? String(bio).trim() : undefined,
         cvCloudinaryUrl,
-        cvUploadUrl: cvUploadUrl !== undefined ? (cvUploadUrl ? String(cvUploadUrl).trim() : null) : undefined,
+        cvUploadUrl:
+          cvUploadUrl !== undefined ? (cvUploadUrl ? String(cvUploadUrl).trim() : null) : undefined,
+        cvOriginalFilename,
         profileImageCloudinaryUrl,
         profileImageUrl:
           profileImageUrl !== undefined
@@ -182,7 +218,7 @@ export const deleteHeroProfileController = async (req: AuthRequest, res: Respons
   }
 };
 
-export const downloadHeroCvController = async (req: AuthRequest, res: Response) => {
+export const downloadHeroCvController = async (_req: AuthRequest, res: Response) => {
   try {
     const profile = await getHeroProfileService();
     const url = profile.cvCloudinaryUrl || profile.cvUploadUrl || "";
@@ -191,14 +227,14 @@ export const downloadHeroCvController = async (req: AuthRequest, res: Response) 
       return res.status(404).json({ success: false, message: "CV not uploaded" });
     }
 
-    const baseName = profile.fullName
-      ? profile.fullName.replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "")
-      : "CV";
-
-    const ext = (url.split("?")[0].split(".").pop() || "pdf").toLowerCase();
+    const filename =
+      profile.cvOriginalFilename ||
+      `${(profile.fullName || "CV").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9._-]/g, "")}.${(
+        url.split("?")[0].split(".").pop() || "pdf"
+      ).toLowerCase()}`;
 
     if (url.includes("res.cloudinary.com")) {
-      await streamCloudinaryFile(res, url, `${baseName}_CV.${ext}`);
+      await streamCloudinaryFile(res, url, filename);
     } else {
       const upstream = await fetch(url);
       if (!upstream.ok || !upstream.body) {
@@ -206,7 +242,7 @@ export const downloadHeroCvController = async (req: AuthRequest, res: Response) 
       }
       const buffer = Buffer.from(await upstream.arrayBuffer());
       res.setHeader("Content-Type", upstream.headers.get("content-type") || "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${baseName}_CV.${ext}"`);
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
       res.end(buffer);
     }
   } catch (error: any) {
