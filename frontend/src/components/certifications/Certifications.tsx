@@ -8,7 +8,7 @@ import {
   getResumeViewUrl,
   type ResumeRecord,
 } from "../../Features/resume/resume";
-import { ExternalLink, Award, Maximize2, X } from "lucide-react";
+import { Award, Maximize2, X, ExternalLink } from "lucide-react";
 import DownloadRequestModal from "../download-request-modal/DownloadRequestModal";
 import "./Certifications.css";
 
@@ -134,7 +134,6 @@ const Certifications = () => {
             <div className="certs-grid">
               {visibleCerts.map((cert, index) => {
                 const image = cert.imageCloudinaryUrl || cert.imageUrl || "";
-                const link = cert.imageCloudinaryUrl || cert.imageUrl || "";
 
                 return (
                   <div
@@ -173,24 +172,6 @@ const Certifications = () => {
                       {cert.description && (
                         <p className="cert-desc">{cert.description}</p>
                       )}
-
-                      <div className="cert-links">
-                        {link ? (
-                          <a
-                            href={link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="cert-link-btn"
-                          >
-                            <ExternalLink size={14} />
-                            View Certificate
-                          </a>
-                        ) : (
-                          <span className="cert-no-link">
-                            Certificate Image Unavailable
-                          </span>
-                        )}
-                      </div>
                     </div>
                   </div>
                 );
