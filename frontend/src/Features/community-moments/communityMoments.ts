@@ -17,7 +17,8 @@ export const fetchCommunityMoments = async (): Promise<CommunityMoment[]> => {
   const response = await axios.get(`${ApiDomain}/community-moments`);
   if (response.data?.success && Array.isArray(response.data.data)) {
     return response.data.data.sort(
-      (a: CommunityMoment, b: CommunityMoment) => a.displayOrder - b.displayOrder
+      (a: CommunityMoment, b: CommunityMoment) =>
+        a.displayOrder - b.displayOrder
     );
   }
   return [];

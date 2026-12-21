@@ -1,30 +1,30 @@
 .cm-section {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 22px;
   width: 100%;
-  min-height: 100vh;
-  padding: 100px 40px 60px 40px;
+  max-width: 100%;
+  min-height: auto;
+  padding: 20px 40px 50px 40px;
   color: #fff;
   background-color: #000;
   box-sizing: border-box;
   position: relative;
   scroll-margin-top: 80px;
-  font-family: 'Poppins', sans-serif;
+  font-family: "Poppins", sans-serif;
 }
 
-/* Header */
 .cm-header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   text-align: left;
 }
 
 .cm-header h2 {
-  font-size: clamp(26px, 3.5vw, 38px);
+  font-size: clamp(22px, 2.2vw, 30px);
   font-weight: 700;
   color: #fff;
   margin: 0;
@@ -38,42 +38,62 @@
   content: "";
   position: absolute;
   left: 0;
-  bottom: -6px;
+  bottom: -5px;
   width: 60%;
   height: 3px;
   background: linear-gradient(90deg, #42e642, transparent);
   border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cm-header:hover h2::after {
+  width: 100%;
 }
 
 .cm-header p {
-  font-size: clamp(14px, 1.5vw, 16px);
+  font-size: clamp(13px, 1.3vw, 14.5px);
   color: #a0a0a0;
-  margin: 8px 0 0 0;
-  max-width: 550px;
-  line-height: 1.6;
+  margin: 6px 0 0 0;
+  max-width: 520px;
+  line-height: 1.55;
   text-align: left;
 }
 
-/* Grid */
 .cm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 4px;
+  box-sizing: border-box;
 }
 
-/* Card */
 .cm-card {
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, #0c0c0c 0%, #060606 100%);
   border: 1px solid #1e1e1e;
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease, box-shadow 0.35s ease;
   position: relative;
   height: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  opacity: 0;
+  animation: cmCardIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cmCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .cm-card::before {
@@ -91,15 +111,14 @@
 
 .cm-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(66, 230, 66, 0.35);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(66, 230, 66, 0.08);
+  border-color: rgba(66, 230, 66, 0.4);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.7), 0 0 24px rgba(66, 230, 66, 0.1);
 }
 
 .cm-card:hover::before {
   opacity: 1;
 }
 
-/* Image */
 .cm-image-wrap {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -107,17 +126,53 @@
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid #1a1a1a;
+  flex-shrink: 0;
 }
 
 .cm-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.4s ease;
 }
 
 .cm-card:hover .cm-image {
   transform: scale(1.06);
+  filter: brightness(1.05);
+}
+
+.cm-expand-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  background: rgba(8, 8, 8, 0.78);
+  border: 1px solid rgba(66, 230, 66, 0.35);
+  color: #42e642;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cm-expand-btn:hover,
+.cm-expand-btn:active {
+  background: #42e642;
+  border-color: #42e642;
+  color: #000;
+  transform: scale(1.1);
+  box-shadow: 0 0 18px rgba(66, 230, 66, 0.55);
 }
 
 .cm-image-fallback {
@@ -126,21 +181,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(66, 230, 66, 0.12), rgba(66, 155, 66, 0.04));
+  background: linear-gradient(
+    135deg,
+    rgba(66, 230, 66, 0.12),
+    rgba(66, 155, 66, 0.04)
+  );
   color: #42e642;
-  font-size: 3.5rem;
+  font-size: 2.5rem;
   font-weight: 800;
   opacity: 0.8;
 }
 
-/* Content */
 .cm-content {
-  padding: 20px;
+  padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
   flex: 1;
   text-align: left;
   gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .cm-date-row {
@@ -148,14 +208,30 @@
   align-items: center;
   gap: 6px;
   color: #42e642;
-  background: rgba(66, 230, 66, 0.08);
+  background: rgba(66, 230, 66, 0.07);
   border: 1px solid rgba(66, 230, 66, 0.22);
   padding: 4px 10px;
   border-radius: 6px;
   align-self: flex-start;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease,
+    transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cm-card:hover .cm-date-row {
+  background: rgba(66, 230, 66, 0.14);
+  border-color: rgba(66, 230, 66, 0.45);
+  box-shadow: 0 0 10px rgba(66, 230, 66, 0.12);
+}
+
+.cm-date-row:hover {
+  color: #000;
+  background: #42e642;
+  transform: translateY(-1px);
 }
 
 .cm-date {
@@ -163,15 +239,20 @@
 }
 
 .cm-title {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
-  margin: 4px 0 0 0;
-  line-height: 1.4;
+  margin: 0;
+  line-height: 1.35;
   text-align: left;
   word-break: break-word;
   overflow-wrap: anywhere;
   transition: color 0.25s ease;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .cm-card:hover .cm-title {
@@ -179,36 +260,40 @@
 }
 
 .cm-desc {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #a0a0a0;
-  line-height: 1.65;
+  line-height: 1.6;
   margin: 0;
   flex: 1;
   text-align: left;
   word-break: break-word;
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  transition: color 0.3s ease;
 }
 
-/* More Button */
+.cm-card:hover .cm-desc {
+  color: #c4c4c4;
+}
+
 .cm-more-wrap {
   display: flex;
   justify-content: center;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .cm-more-btn {
-  padding: 11px 28px;
+  padding: 10px 26px;
   border-radius: 30px;
   background: transparent;
   border: 1.5px solid #42e642;
   color: #42e642;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -219,7 +304,7 @@
 .cm-more-btn:hover {
   background: #42e642;
   color: #000;
-  box-shadow: 0 0 18px rgba(66, 230, 66, 0.4);
+  box-shadow: 0 0 20px rgba(66, 230, 66, 0.45);
   transform: translateY(-2px);
 }
 
@@ -227,64 +312,226 @@
   transform: translateY(0) scale(0.97);
 }
 
-/* Loading & Empty */
 .cm-loading,
 .cm-empty {
   width: 100%;
   text-align: center;
   color: #a0a0a0;
   font-size: 14px;
-  padding: 50px 20px;
+  padding: 40px 20px;
   border: 1px dashed #262626;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #080808;
+  box-sizing: border-box;
 }
 
-/* Responsive */
+.cm-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: cmLightboxFade 0.25s ease;
+}
+
+@keyframes cmLightboxFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cm-lightbox-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1000px;
+  max-height: 92vh;
+  background: #0a0a0a;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(66, 230, 66, 0.12);
+  animation: cmLightboxPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: "Poppins", sans-serif;
+}
+
+@keyframes cmLightboxPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.cm-lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #1a1a1a;
+  background: #0c0c0c;
+  flex-shrink: 0;
+}
+
+.cm-lightbox-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+
+.cm-lightbox-date {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #42e642;
+}
+
+.cm-lightbox-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.cm-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cm-lightbox-open,
+.cm-lightbox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #141414;
+  border: 1px solid #262626;
+  color: #b8b8b8;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cm-lightbox-open:hover {
+  border-color: rgba(66, 230, 66, 0.55);
+  color: #42e642;
+  background: rgba(66, 230, 66, 0.08);
+  transform: translateY(-2px);
+}
+
+.cm-lightbox-close:hover {
+  border-color: rgba(255, 85, 85, 0.55);
+  color: #ff7777;
+  background: rgba(255, 85, 85, 0.08);
+  transform: rotate(90deg);
+}
+
+.cm-lightbox-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  background: #050505;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.cm-lightbox-img {
+  max-width: 100%;
+  max-height: 74vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  background: #0f0f0f;
+}
+
+@media (max-width: 1200px) {
+  .cm-grid {
+    gap: 16px;
+  }
+}
+
 @media (max-width: 992px) {
   .cm-section {
-    padding: 90px 24px 50px 24px;
+    padding: 16px 24px 45px 24px;
   }
 
   .cm-grid {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
 @media (max-width: 768px) {
   .cm-section {
-    padding: 80px 16px 45px 16px;
-    min-height: auto;
+    padding: 14px 16px 40px 16px;
   }
 
   .cm-header h2 {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .cm-grid {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 16px;
   }
 
   .cm-image-wrap {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 10;
   }
 
   .cm-content {
-    padding: 18px;
+    padding: 14px 15px 16px;
   }
 
-  .cm-desc {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+  .cm-lightbox-overlay {
+    padding: 14px;
+  }
+
+  .cm-lightbox-card {
+    max-height: 94vh;
+    border-radius: 14px;
+  }
+
+  .cm-lightbox-body {
+    padding: 12px;
+  }
+
+  .cm-lightbox-img {
+    max-height: 72vh;
   }
 }
 
 @media (max-width: 480px) {
   .cm-section {
-    padding: 75px 10px 40px 10px;
-    gap: 24px;
+    padding: 12px 10px 35px 10px;
+    gap: 16px;
   }
 
   .cm-header {
@@ -292,7 +539,7 @@
   }
 
   .cm-header h2 {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .cm-header p {
@@ -302,6 +549,45 @@
   .cm-more-btn {
     width: 100%;
     max-width: 260px;
-    padding: 12px 20px;
+    padding: 10px 20px;
+  }
+
+  .cm-expand-btn {
+    width: 30px;
+    height: 30px;
+    bottom: 8px;
+    right: 8px;
+  }
+
+  .cm-lightbox-header {
+    padding: 12px 14px;
+  }
+
+  .cm-lightbox-title {
+    font-size: 13.5px;
+  }
+
+  .cm-lightbox-open,
+  .cm-lightbox-close {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-card,
+  .cm-image,
+  .cm-date-row,
+  .cm-expand-btn,
+  .cm-lightbox-overlay,
+  .cm-lightbox-card,
+  .cm-card::before,
+  .cm-header h2::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .cm-card {
+    opacity: 1;
   }
 }
