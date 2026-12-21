@@ -16,10 +16,10 @@ const LandingPage = () => {
       <Projects />
       <Certifications />
       <Experience />
-      <Technologies />
-      <Contact />
       <CommunityMoments />
       <Education />
+      <Technologies />
+      <Contact />
     </div>
   );
 };
