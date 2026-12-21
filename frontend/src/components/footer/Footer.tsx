@@ -11,6 +11,9 @@ const quickLinks = [
   { name: "Projects", path: "#projects" },
   { name: "Certifications", path: "#certifications" },
   { name: "Experience", path: "#experience" },
+];
+
+const exploreLinks = [
   { name: "Community Moments", path: "#community-moments" },
   { name: "Education", path: "#education" },
   { name: "Contact", path: "#contact" },
@@ -21,7 +24,7 @@ const imageFor = (s: any) => s.platformIconCloudinaryUrl || s.platformIconUrl ||
 
 const Footer = () => {
   const [data, setData] = useState<AboutData | null>(null);
-  const [showTop, setShowTop] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -36,13 +39,14 @@ const Footer = () => {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 500);
+    const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const scrollTo = (path: string) => {
+  const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    e.preventDefault();
     if (path === "#about" || path === "#home") {
       const el = document.querySelector("#about");
       if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -53,23 +57,16 @@ const Footer = () => {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    e.preventDefault();
-    scrollTo(path);
-  };
-
   const profile = data?.profile;
   const socialLinks = data?.socialLinks || [];
   const fullName = profile?.fullName || "Emmanuel Guru";
   const year = new Date().getFullYear();
 
   return (
-    <footer className="footer" id="footer">
-      <div className="footer-glow" />
-
+    <footer className={`footer ${scrolled ? "footer-scrolled" : ""}`} id="footer">
       <div className="footer-inner">
         <div className="footer-top">
-          <div className="footer-col footer-brand-col">
+          <div className="footer-brand-col">
             <a
               href="#about"
               className="footer-brand"
@@ -78,132 +75,125 @@ const Footer = () => {
               <span className="footer-brand-mark">{initialOf(fullName)}</span>
               <span className="footer-brand-name">{fullName}</span>
             </a>
-            <p className="footer-tagline">
-              {profile?.bio
-                ? profile.bio.length > 130
-                  ? `${profile.bio.slice(0, 130).trim()}...`
-                  : profile.bio
-                : "Building thoughtful, reliable products and sharing my journey along the way."}
-            </p>
 
-            <div className="footer-socials">
-              {socialLinks.map((s) => {
-                const icon = imageFor(s);
-                return (
-                  <a
-                    key={s.id}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={s.platformName}
-                    className="footer-social"
-                  >
-                    {icon ? (
-                      <img
-                        src={icon}
-                        alt={s.platformName}
-                        className="footer-social-icon"
-                      />
-                    ) : (
-                      <span>{initialOf(s.platformName)}</span>
-                    )}
-                  </a>
-                );
-              })}
+            {socialLinks.length > 0 && (
+              <div className="footer-socials">
+                {socialLinks.map((s) => {
+                  const icon = imageFor(s);
+                  return (
+                    <a
+                      key={s.id}
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={s.platformName}
+                      className="footer-social"
+                    >
+                      {icon ? (
+                        <img
+                          src={icon}
+                          alt={s.platformName}
+                          className="footer-social-icon"
+                        />
+                      ) : (
+                        <span>{initialOf(s.platformName)}</span>
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="footer-group">
+            <span className="footer-group-label">Quick Links</span>
+            <div className="footer-links">
+              {quickLinks.map((link) => (
+                <a
+                  key={link.path}
+                  href={link.path}
+                  className="footer-link"
+                  onClick={(e) => handleLink(e, link.path)}
+                >
+                  {link.name}
+                </a>
+              ))}
             </div>
           </div>
 
-          <div className="footer-col">
-            <h3 className="footer-heading">Quick Links</h3>
-            <ul className="footer-links">
-              {quickLinks.slice(0, 4).map((link) => (
-                <li key={link.path}>
-                  <a
-                    href={link.path}
-                    className="footer-link"
-                    onClick={(e) => handleLink(e, link.path)}
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="footer-col">
-            <h3 className="footer-heading">Explore</h3>
-            <ul className="footer-links">
-              {quickLinks.slice(4).map((link) => (
-                <li key={link.path}>
-                  <a
-                    href={link.path}
-                    className="footer-link"
-                    onClick={(e) => handleLink(e, link.path)}
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="footer-col">
-            <h3 className="footer-heading">Get In Touch</h3>
-            <ul className="footer-contact-list">
-              <li className="footer-contact-item">
-                <span className="footer-contact-icon">
-                  <Mail size={15} />
-                </span>
+          <div className="footer-group">
+            <span className="footer-group-label">Explore</span>
+            <div className="footer-links">
+              {exploreLinks.map((link) => (
                 <a
-                  href="mailto:hello@emmanuelguru.dev"
-                  className="footer-contact-link"
+                  key={link.path}
+                  href={link.path}
+                  className="footer-link"
+                  onClick={(e) => handleLink(e, link.path)}
                 >
-                  hello@emmanuelguru.dev
+                  {link.name}
                 </a>
-              </li>
-              <li className="footer-contact-item">
-                <span className="footer-contact-icon">
-                  <Phone size={15} />
-                </span>
-                <a href="tel:+254700000000" className="footer-contact-link">
-                  +254 700 000 000
-                </a>
-              </li>
-              <li className="footer-contact-item">
-                <span className="footer-contact-icon">
-                  <MapPin size={15} />
-                </span>
-                <span className="footer-contact-text">Nairobi, Kenya</span>
-              </li>
-            </ul>
+              ))}
+            </div>
+          </div>
+
+          <div className="footer-group">
+            <span className="footer-group-label">Contact</span>
+            <div className="footer-contact-inline">
+              <a
+                href="#contact"
+                className="footer-contact-item"
+                onClick={(e) => handleLink(e, "#contact")}
+              >
+                <Mail size={13} />
+                <span>Email</span>
+              </a>
+              <a
+                href="#contact"
+                className="footer-contact-item"
+                onClick={(e) => handleLink(e, "#contact")}
+              >
+                <Phone size={13} />
+                <span>Phone</span>
+              </a>
+              <a
+                href="#contact"
+                className="footer-contact-item"
+                onClick={(e) => handleLink(e, "#contact")}
+              >
+                <MapPin size={13} />
+                <span>Nairobi, Kenya</span>
+              </a>
+            </div>
           </div>
         </div>
 
         <div className="footer-divider" />
 
         <div className="footer-bottom">
-          <p className="footer-copy">
-            © {year} <span className="footer-copy-accent">{fullName}</span>. All rights
-            reserved.
-          </p>
-          <p className="footer-built">
-            Designed &amp; built with <span className="footer-heart">♥</span> by{" "}
-            <span className="footer-copy-accent">{fullName}</span>
-          </p>
+          <span className="footer-copy">
+            © {year} <span className="footer-accent">{fullName}</span>. All rights reserved.
+          </span>
+          <span className="footer-location">
+            <MapPin size={11} />
+            Nairobi, Kenya
+          </span>
+          <span className="footer-built">
+            Built with <span className="footer-heart">♥</span> by{" "}
+            <span className="footer-accent">{fullName}</span>
+          </span>
         </div>
       </div>
 
-      {showTop && (
-        <button
-          type="button"
-          className="footer-top-btn"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Back to top"
-          title="Back to top"
-        >
-          <ArrowUp size={18} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="footer-top-btn"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+        title="Back to top"
+      >
+        <ArrowUp size={15} />
+      </button>
     </footer>
   );
 };
