@@ -2,16 +2,31 @@ import { Router } from "express";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import {
   listChatUsersController,
+  listChatUsersForVisitorController,
+  createVisitorSessionController,
+  getVisitorMeController,
   startConversationController,
+  startVisitorConversationController,
   listConversationsController,
+  listVisitorConversationsController,
   listAllAdminConversationsController,
   listMessagesController,
+  listVisitorMessagesController,
   markReadController,
+  markVisitorReadController,
   editMessageController,
   deleteConversationController,
 } from "./chat.controller.js";
 
 const chatRouter = Router();
+
+chatRouter.post("/visitor/session", createVisitorSessionController);
+chatRouter.get("/visitor/me", getVisitorMeController);
+chatRouter.get("/visitor/admins", listChatUsersForVisitorController);
+chatRouter.get("/visitor/conversations", listVisitorConversationsController);
+chatRouter.post("/visitor/conversations/with/:adminId", startVisitorConversationController);
+chatRouter.get("/visitor/conversations/:id/messages", listVisitorMessagesController);
+chatRouter.post("/visitor/conversations/:id/read", markVisitorReadController);
 
 chatRouter.get("/users", authenticate, authorize("super_admin", "admin"), listChatUsersController);
 chatRouter.get("/conversations", authenticate, authorize("super_admin", "admin"), listConversationsController);

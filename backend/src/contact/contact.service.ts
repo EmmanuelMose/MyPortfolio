@@ -38,6 +38,39 @@ const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
 </html>
 `;
 
+const getSuperAdminEmail = async (): Promise<string | null> => {
+  const row = await db.query.setting.findFirst({
+    where: eq(setting.settingKey, "super_admin_email"),
+  });
+  return row?.settingValue || process.env.SUPER_ADMIN_EMAIL || null;
+};
+
+const getSuperAdminPhone = async (): Promise<string | null> => {
+  const row = await db.query.setting.findFirst({
+    where: eq(setting.settingKey, "super_admin_phone_number"),
+  });
+  return (
+    row?.settingValue ||
+    process.env.SUPER_ADMIN_PHONE_NUMBER ||
+    process.env.SUPER_ADMIN_WHATSAPP ||
+    null
+  );
+};
+
+const resolveAdminLabel = async (adminId: number | null): Promise<string> => {
+  if (adminId === null) return "Super Admin";
+  if (adminId === 0) return "Super Admin";
+  try {
+    const admin = await db.query.registeredAdmins.findFirst({
+      where: (r, { eq: eqFn }) => eqFn(r.id, adminId),
+    });
+    if (!admin) return `Admin #${adminId}`;
+    return `${admin.firstName} ${admin.lastName} <${admin.email}>`;
+  } catch {
+    return `Admin #${adminId}`;
+  }
+};
+
 export const createContactService = async (
   data: {
     name: string;
@@ -60,25 +93,21 @@ export const createContactService = async (
     })
     .returning();
 
+  const superAdminEmail = await getSuperAdminEmail();
+
   await db.insert(contactMessages).values({
     contactId: newContact.id,
     direction: "inbound",
     channel: data.contactMethod === "whatsapp" ? "whatsapp" : "email",
     fromAddress: data.email,
-    toAddress: process.env.EMAIL_USER || "",
+    toAddress: superAdminEmail || process.env.EMAIL_USER || "",
     subject: `Initial contact from ${data.name}`,
     body: data.message,
     deliveryStatus: "received",
     sentByAdminId: null,
   });
 
-  const superAdminEmailSetting = await db.query.setting.findFirst({
-    where: eq(setting.settingKey, "super_admin_email"),
-  });
-
-  const notifyEmail = superAdminEmailSetting?.settingValue || process.env.SUPER_ADMIN_EMAIL;
-
-  if (notifyEmail) {
+  if (superAdminEmail) {
     const html = emailShell(
       "New Contact Message",
       "Someone reached out through your portfolio",
@@ -99,11 +128,24 @@ export const createContactService = async (
     );
 
     await sendEmail(
-      notifyEmail,
+      superAdminEmail,
       `New Contact Message from ${data.name}`,
       `New message from ${data.name} (${data.email}): ${data.message}`,
       html
     ).catch((err) => console.error("Failed to send contact notification:", err));
+  }
+
+  if (data.contactMethod === "whatsapp") {
+    const superAdminPhone = await getSuperAdminPhone();
+    if (superAdminPhone) {
+      await db.insert(activityLogs).values({
+        userType: "visitor",
+        userIdentifier: data.email,
+        actionType: "WHATSAPP_INTENT",
+        actionDetails: `Visitor requested WhatsApp contact to ${superAdminPhone}`,
+        ipAddress,
+      });
+    }
   }
 
   await db.insert(activityLogs).values({
@@ -140,7 +182,6 @@ export const updateContactStatusService = async (
   const existing = await db.query.contact.findFirst({
     where: eq(contact.id, id),
   });
-
   if (!existing) throw new Error("Contact not found");
 
   const updates: Record<string, any> = { status };
@@ -169,11 +210,14 @@ export const updateContactStatusService = async (
   return updated;
 };
 
-export const deleteContactService = async (id: number, adminId: number, ipAddress: string) => {
+export const deleteContactService = async (
+  id: number,
+  adminId: number,
+  ipAddress: string
+) => {
   const existing = await db.query.contact.findFirst({
     where: eq(contact.id, id),
   });
-
   if (!existing) throw new Error("Contact not found");
 
   await db.delete(contact).where(eq(contact.id, id));
@@ -258,6 +302,39 @@ export const replyToContactService = async (
     actionDetails: `Replied to ${parent.email} on contact #${contactId}`,
     ipAddress,
   });
+
+  if (adminId !== 0) {
+    const superAdminEmail = await getSuperAdminEmail();
+    if (superAdminEmail) {
+      const adminLabel = await resolveAdminLabel(adminId);
+      const notifyHtml = emailShell(
+        "Admin Replied to a Contact",
+        "Reply notification",
+        `
+          <p style="margin:0 0 16px;">Hello <strong style="color:#0f9d58;">${
+            process.env.SUPER_ADMIN_FIRST_NAME || "Super"
+          } ${process.env.SUPER_ADMIN_LAST_NAME || "Admin"}</strong>,</p>
+          <p style="margin:0 0 16px;color:#475569;">An administrator replied to a contact message sent to you.</p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;background:#f8fafc;border-radius:12px;overflow:hidden;margin:20px 0;">
+            <tbody>
+              <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;width:40%;">Contact</td><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;">${parent.name} &lt;${parent.email}&gt;</td></tr>
+              <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;">Replied By</td><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;">${adminLabel}</td></tr>
+              <tr><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#64748b;font-size:13px;font-weight:600;">Subject</td><td style="padding:12px 16px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:13px;">${subject}</td></tr>
+              <tr><td style="padding:12px 16px;color:#64748b;font-size:13px;font-weight:600;">Reply</td><td style="padding:12px 16px;color:#1f2937;font-size:13px;white-space:pre-line;">${data.body}</td></tr>
+            </tbody>
+          </table>
+          <p style="margin:0;color:#94a3b8;font-size:12px;">Log in to your admin dashboard to review the conversation thread.</p>
+        `
+      );
+
+      await sendEmail(
+        superAdminEmail,
+        `Admin replied to ${parent.name} — Contact #${contactId}`,
+        `${adminLabel} replied to ${parent.email}: ${data.body}`,
+        notifyHtml
+      ).catch((err) => console.error("Failed to notify super admin of admin reply:", err));
+    }
+  }
 
   return message;
 };

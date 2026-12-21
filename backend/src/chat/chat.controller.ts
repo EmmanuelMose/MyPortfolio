@@ -1,9 +1,13 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import { AuthRequest } from "../middleware/auth.middleware.js";
 import {
   listChattableUsersService,
+  listChattableUsersForVisitorService,
+  createVisitorSessionService,
+  getVisitorByTokenService,
   getOrCreateConversationService,
   listConversationsService,
+  listVisitorConversationsService,
   listAllAdminConversationsService,
   listMessagesService,
   markConversationReadService,
@@ -13,10 +17,31 @@ import {
   editMessageService,
 } from "./chat.service.js";
 
+interface VisitorRequest extends Request {
+  visitor?: { id: number; username: string; visitorToken: string };
+}
+
 const parseId = (id: string | string[] | undefined): number | null => {
   const raw = Array.isArray(id) ? id[0] : id;
   const parsed = parseInt(raw ?? "", 10);
   return isNaN(parsed) || parsed < 0 ? null : parsed;
+};
+
+const getVisitorToken = (req: Request): string => {
+  const header = req.headers["x-visitor-token"];
+  if (Array.isArray(header)) return String(header[0] || "");
+  return String(header || "");
+};
+
+const requireVisitor = async (req: VisitorRequest) => {
+  const token = getVisitorToken(req);
+  const visitor = await getVisitorByTokenService(token);
+  req.visitor = {
+    id: visitor.id,
+    username: visitor.username,
+    visitorToken: visitor.visitorToken,
+  };
+  return req.visitor;
 };
 
 export const listChatUsersController = async (req: AuthRequest, res: Response) => {
@@ -29,13 +54,66 @@ export const listChatUsersController = async (req: AuthRequest, res: Response) =
   }
 };
 
+export const listChatUsersForVisitorController = async (_req: Request, res: Response) => {
+  try {
+    const users = await listChattableUsersForVisitorService();
+    res.json({ success: true, data: users });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to load admins" });
+  }
+};
+
+export const createVisitorSessionController = async (req: Request, res: Response) => {
+  try {
+    const { username } = req.body;
+    const session = await createVisitorSessionService(username);
+    res.status(201).json({ success: true, data: session });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to create session" });
+  }
+};
+
+export const getVisitorMeController = async (req: Request, res: Response) => {
+  try {
+    const token = getVisitorToken(req);
+    const visitor = await getVisitorByTokenService(token);
+    res.json({
+      success: true,
+      data: {
+        visitorId: visitor.id,
+        username: visitor.username,
+        visitorToken: visitor.visitorToken,
+      },
+    });
+  } catch (error: any) {
+    res.status(401).json({ success: false, message: error.message || "Invalid visitor token" });
+  }
+};
+
 export const startConversationController = async (req: AuthRequest, res: Response) => {
   try {
     const otherId = parseId(req.params.userId);
     if (otherId === null) {
       return res.status(400).json({ success: false, message: "Invalid user ID" });
     }
-    const conv = await getOrCreateConversationService(req.user!.id, otherId);
+    const conv = await getOrCreateConversationService(req.user!.id, "admin", otherId, "admin");
+    res.json({ success: true, data: conv });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to start conversation" });
+  }
+};
+
+export const startVisitorConversationController = async (
+  req: VisitorRequest,
+  res: Response
+) => {
+  try {
+    const visitor = await requireVisitor(req);
+    const adminId = parseId(req.params.adminId);
+    if (adminId === null) {
+      return res.status(400).json({ success: false, message: "Invalid admin ID" });
+    }
+    const conv = await getOrCreateConversationService(visitor.id, "visitor", adminId, "admin");
     res.json({ success: true, data: conv });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Failed to start conversation" });
@@ -45,6 +123,19 @@ export const startConversationController = async (req: AuthRequest, res: Respons
 export const listConversationsController = async (req: AuthRequest, res: Response) => {
   try {
     const convs = await listConversationsService(req.user!.id, req.user!.role);
+    res.json({ success: true, data: convs });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to load conversations" });
+  }
+};
+
+export const listVisitorConversationsController = async (
+  req: VisitorRequest,
+  res: Response
+) => {
+  try {
+    const visitor = await requireVisitor(req);
+    const convs = await listVisitorConversationsService(visitor.id);
     res.json({ success: true, data: convs });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Failed to load conversations" });
@@ -80,6 +171,28 @@ export const listMessagesController = async (req: AuthRequest, res: Response) =>
   }
 };
 
+export const listVisitorMessagesController = async (
+  req: VisitorRequest,
+  res: Response
+) => {
+  try {
+    const visitor = await requireVisitor(req);
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ success: false, message: "Invalid conversation ID" });
+
+    const beforeRaw = req.query.before ? parseInt(String(req.query.before), 10) : null;
+    const messages = await listMessagesService(
+      id,
+      visitor.id,
+      "visitor",
+      beforeRaw && !isNaN(beforeRaw) ? beforeRaw : null
+    );
+    res.json({ success: true, data: messages });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to load messages" });
+  }
+};
+
 export const markReadController = async (req: AuthRequest, res: Response) => {
   try {
     const id = parseId(req.params.id);
@@ -96,6 +209,32 @@ export const markReadController = async (req: AuthRequest, res: Response) => {
     }
 
     const result = await markConversationReadService(id, req.user!.id, req.user!.role);
+    res.json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to mark read" });
+  }
+};
+
+export const markVisitorReadController = async (
+  req: VisitorRequest,
+  res: Response
+) => {
+  try {
+    const visitor = await requireVisitor(req);
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ success: false, message: "Invalid conversation ID" });
+
+    const upTo = req.body?.upToMessageId;
+    if (upTo !== undefined) {
+      const upToNum = parseInt(String(upTo), 10);
+      if (isNaN(upToNum) || upToNum <= 0) {
+        return res.status(400).json({ success: false, message: "upToMessageId must be a positive integer" });
+      }
+      const ids = await markMessagesReadUpToService(id, upToNum, visitor.id, "visitor");
+      return res.json({ success: true, data: { updatedIds: ids } });
+    }
+
+    const result = await markConversationReadService(id, visitor.id, "visitor");
     res.json({ success: true, data: result });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Failed to mark read" });

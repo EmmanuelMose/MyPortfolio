@@ -75,6 +75,21 @@ const Contact = () => {
         message: form.message.trim(),
         contactMethod: form.contactMethod,
       });
+
+      if (form.contactMethod === "whatsapp") {
+        const rawNumber =
+          settings.superAdminPhoneNumber ||
+          settings.superAdminWhatsapp ||
+          "";
+        const digits = rawNumber.replace(/[^\d]/g, "");
+        if (digits) {
+          const text = encodeURIComponent(
+            `Hi Emmanuel, I'm ${form.name.trim()} (${form.email.trim().toLowerCase()}). ${form.message.trim()}`
+          );
+          window.open(`https://wa.me/${digits}?text=${text}`, "_blank", "noopener,noreferrer");
+        }
+      }
+
       toast.success(res?.message || "Message sent. I'll get back to you shortly.");
       setForm(INITIAL);
       setSubmitted(true);
@@ -87,7 +102,23 @@ const Contact = () => {
     }
   };
 
-  const whatsappNumber = settings.superAdminWhatsapp?.replace(/[^\d]/g, "") || "";
+  const whatsappRaw =
+    settings.superAdminPhoneNumber ||
+    settings.superAdminWhatsapp ||
+    (import.meta.env.VITE_SUPER_ADMIN_PHONE_NUMBER as string | undefined) ||
+    "";
+  const whatsappNumber = whatsappRaw.replace(/[^\d]/g, "");
+
+  const emailTarget =
+    settings.superAdminEmail ||
+    settings.contactEmail ||
+    (import.meta.env.VITE_SUPER_ADMIN_EMAIL as string | undefined) ||
+    "";
+
+  const phoneTarget =
+    settings.contactPhone ||
+    (import.meta.env.VITE_CONTACT_PHONE as string | undefined) ||
+    "";
 
   return (
     <section className="contact-section" id="contact">
@@ -201,6 +232,11 @@ const Contact = () => {
                 <span className="contact-spin" />
                 Sending...
               </>
+            ) : form.contactMethod === "whatsapp" ? (
+              <>
+                <MessageCircle size={15} />
+                Send via WhatsApp
+              </>
             ) : (
               <>
                 <Send size={15} />
@@ -217,9 +253,9 @@ const Contact = () => {
             </div>
             <div className="contact-info-text">
               <span className="contact-info-label">Email</span>
-              {settings.contactEmail ? (
-                <a href={`mailto:${settings.contactEmail}`} className="contact-info-value">
-                  {settings.contactEmail}
+              {emailTarget ? (
+                <a href={`mailto:${emailTarget}`} className="contact-info-value">
+                  {emailTarget}
                 </a>
               ) : (
                 <span className="contact-info-value contact-info-muted">Not available</span>
@@ -233,9 +269,9 @@ const Contact = () => {
             </div>
             <div className="contact-info-text">
               <span className="contact-info-label">Phone</span>
-              {settings.contactPhone ? (
-                <a href={`tel:${settings.contactPhone}`} className="contact-info-value">
-                  {settings.contactPhone}
+              {phoneTarget ? (
+                <a href={`tel:${phoneTarget}`} className="contact-info-value">
+                  {phoneTarget}
                 </a>
               ) : (
                 <span className="contact-info-value contact-info-muted">Not available</span>
@@ -269,7 +305,7 @@ const Contact = () => {
           <div className="contact-tip">
             <p>
               <strong>Response time:</strong> Usually within 24 hours. For urgent inquiries,
-              WhatsApp is fastest.
+              WhatsApp is fastest. Or use the <strong>Live Chat</strong> button at the bottom right.
             </p>
           </div>
         </aside>

@@ -41,29 +41,33 @@ const initializeApp = () => {
     process.env.ADMIN_FRONTEND_URL,
   ].filter(Boolean) as string[];
 
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
+  const corsOptions: cors.CorsOptions = {
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
 
-        if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
 
-        const isLocalhostDev =
-          process.env.NODE_ENV !== "production" &&
-          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      const isLocalhostDev =
+        process.env.NODE_ENV !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
-        if (isLocalhostDev) return callback(null, true);
+      if (isLocalhostDev) return callback(null, true);
 
-        console.log("Blocked origin:", origin);
-        callback(new Error("Not allowed by CORS"));
-      },
-      credentials: true,
-      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization"],
-    })
-  );
+      console.log("Blocked origin:", origin);
+      callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-visitor-token",
+      "X-Visitor-Token",
+    ],
+  };
 
-  app.options("/{*splat}", cors());
+  app.use(cors(corsOptions));
+  app.options("/{*splat}", cors(corsOptions));
 
   app.get("/", (_req, res) => {
     res.send("Emmanuel Guru Portfolio Backend running successfully!");

@@ -7,6 +7,7 @@ import Contact from "../components/contact/Contact";
 import CommunityMoments from "../components/community-moments/CommunityMoments";
 import Education from "../components/education/Education";
 import Footer from "../components/footer/Footer";
+import LiveChat from "../components/live-chat/LiveChat";
 
 const LandingPage = () => {
   return (
@@ -20,6 +21,7 @@ const LandingPage = () => {
       <Education />
       <Contact />
       <Footer />
+      <LiveChat />
     </div>
   );
 };

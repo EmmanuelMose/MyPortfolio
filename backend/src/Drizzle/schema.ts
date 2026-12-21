@@ -230,12 +230,22 @@ export const activityLogs = pgTable("activity_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const visitors = pgTable("visitors", {
+  id: serial("id").primaryKey(),
+  username: varchar("username", { length: 255 }).notNull(),
+  visitorToken: varchar("visitor_token", { length: 255 }).notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  lastSeenAt: timestamp("last_seen_at"),
+});
+
 export const conversations = pgTable(
   "conversations",
   {
     id: serial("id").primaryKey(),
     participantAId: integer("participant_a_id").notNull(),
     participantBId: integer("participant_b_id").notNull(),
+    participantAType: varchar("participant_a_type", { length: 20 }).default("admin").notNull(),
+    participantBType: varchar("participant_b_type", { length: 20 }).default("admin").notNull(),
     lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
     lastMessagePreview: varchar("last_message_preview", { length: 255 }),
     deletedAt: timestamp("deleted_at"),
@@ -245,7 +255,9 @@ export const conversations = pgTable(
   (table) => ({
     uniquePair: uniqueIndex("conversations_pair_unique").on(
       table.participantAId,
-      table.participantBId
+      table.participantAType,
+      table.participantBId,
+      table.participantBType
     ),
   })
 );

@@ -9,21 +9,25 @@ import {
   getConversationByIdService,
 } from "./chat.service.js";
 import db from "../Drizzle/db.js";
-import { registeredAdmins } from "../Drizzle/schema.js";
+import { registeredAdmins, visitors } from "../Drizzle/schema.js";
 import { eq } from "drizzle-orm";
 
 let io: Server | null = null;
 
-const onlineSockets = new Map<number, Set<string>>();
+const onlineSockets = new Map<string, Set<string>>();
 const socketLastActivity = new Map<string, number>();
 const SEND_RATE_MS = 2000;
 
-const emitToUser = (userId: number, event: string, payload: any) => {
-  const set = onlineSockets.get(userId);
+const userKey = (role: string, id: number) => `${role}:${id}`;
+const roomFor = (role: string, id: number) => `${role}:${id}`;
+
+const participantType = (role: SocketUser["role"]): "admin" | "visitor" =>
+  role === "visitor" ? "visitor" : "admin";
+
+const emitToUser = (role: string, id: number, event: string, payload: any) => {
+  const set = onlineSockets.get(userKey(role, id));
   if (!set || set.size === 0) return false;
-  set.forEach((sid) => {
-    io?.to(sid).emit(event, payload);
-  });
+  set.forEach((sid) => io?.to(sid).emit(event, payload));
   return true;
 };
 
@@ -32,15 +36,16 @@ const broadcastPresence = (event: string, payload: any) => {
   io.emit(event, payload);
 };
 
-const roomFor = (userId: number) => `user:${userId}`;
-
-const persistLastSeen = async (userId: number) => {
-  if (userId === 0) return;
+const persistLastSeen = async (role: SocketUser["role"], id: number) => {
   try {
-    await db
-      .update(registeredAdmins)
-      .set({ lastSeenAt: new Date() })
-      .where(eq(registeredAdmins.id, userId));
+    if (role === "visitor") {
+      await db.update(visitors).set({ lastSeenAt: new Date() }).where(eq(visitors.id, id));
+    } else if (role !== "super_admin" && id !== 0) {
+      await db
+        .update(registeredAdmins)
+        .set({ lastSeenAt: new Date() })
+        .where(eq(registeredAdmins.id, id));
+    }
   } catch {
     /* ignore */
   }
@@ -65,13 +70,14 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
       return;
     }
 
-    if (!onlineSockets.has(user.id)) onlineSockets.set(user.id, new Set());
-    onlineSockets.get(user.id)!.add(socket.id);
-    socket.join(roomFor(user.id));
+    const key = userKey(user.role, user.id);
+    if (!onlineSockets.has(key)) onlineSockets.set(key, new Set());
+    onlineSockets.get(key)!.add(socket.id);
+    socket.join(roomFor(user.role, user.id));
 
-    const wasOffline = onlineSockets.get(user.id)!.size === 1;
+    const wasOffline = onlineSockets.get(key)!.size === 1;
 
-    await persistLastSeen(user.id);
+    await persistLastSeen(user.role, user.id);
 
     if (wasOffline) {
       broadcastPresence("presence:online", {
@@ -79,11 +85,15 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
         role: user.role,
         firstName: user.firstName,
         lastName: user.lastName,
+        username: user.username,
       });
     }
 
     socket.emit("presence:list", {
-      userIds: Array.from(onlineSockets.keys()),
+      users: Array.from(onlineSockets.keys()).map((k) => {
+        const [role, id] = k.split(":");
+        return { role, id: parseInt(id, 10) };
+      }),
     });
 
     socket.on("chat:send", async (payload: any, ack?: (res: any) => void) => {
@@ -96,35 +106,52 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
         socketLastActivity.set(socket.id, now);
 
         const toUserId = parseInt(String(payload?.toUserId), 10);
+        const toUserType = String(payload?.toUserType || "admin") as "admin" | "visitor";
         const body = String(payload?.body || "");
+
         if (isNaN(toUserId) || toUserId < 0) return ack?.({ ok: false, error: "Invalid recipient" });
-        if (toUserId === user.id) return ack?.({ ok: false, error: "Cannot message yourself" });
+        if (toUserId === user.id && toUserType === participantType(user.role))
+          return ack?.({ ok: false, error: "Cannot message yourself" });
         if (!body.trim()) return ack?.({ ok: false, error: "Message is empty" });
         if (body.length > 5000) return ack?.({ ok: false, error: "Message too long" });
 
-        const conv = await getOrCreateConversationService(user.id, toUserId);
+        const conv = await getOrCreateConversationService(
+          user.id,
+          participantType(user.role),
+          toUserId,
+          toUserType
+        );
+
         const message = await saveMessageService(conv.id, user.id, user.role, body);
 
-        const peerId = conv.participantAId === user.id ? conv.participantBId : conv.participantAId;
+        const senderIsA =
+          conv.participantAId === user.id &&
+          conv.participantAType === participantType(user.role);
+        const peerId = senderIsA ? conv.participantBId : conv.participantAId;
+        const peerType = senderIsA ? conv.participantBType : conv.participantAType;
 
-        const delivered = emitToUser(peerId, "chat:new", {
+        const delivered = emitToUser(peerType, peerId, "chat:new", {
           message,
           conversationId: conv.id,
           senderId: user.id,
+          senderRole: user.role,
         });
 
         if (delivered) {
           const updated = await markMessageDeliveredService(message.id);
           if (updated) message.deliveredAt = updated.deliveredAt;
-          emitToUser(user.id, "chat:delivered", {
+          emitToUser(user.role, user.id, "chat:delivered", {
             messageId: message.id,
             deliveredAt: message.deliveredAt,
           });
         }
 
-        emitToUser(peerId, "chat:new:notify", {
+        emitToUser(peerType, peerId, "chat:new:notify", {
           conversationId: conv.id,
           senderId: user.id,
+          senderRole: user.role,
+          senderName:
+            user.username || `${user.firstName || ""} ${user.lastName || ""}`.trim(),
           preview: message.body.slice(0, 120),
         });
 
@@ -145,10 +172,15 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
 
         const updated = await editMessageService(messageId, user.id, body);
         const conv = await getConversationByIdService(updated.conversationId);
-        const peerId = conv.participantAId === user.id ? conv.participantBId : conv.participantAId;
 
-        emitToUser(user.id, "chat:edited", { message: updated });
-        emitToUser(peerId, "chat:edited", { message: updated });
+        const senderIsA =
+          conv.participantAId === user.id &&
+          conv.participantAType === participantType(user.role);
+        const peerId = senderIsA ? conv.participantBId : conv.participantAId;
+        const peerType = senderIsA ? conv.participantBType : conv.participantAType;
+
+        emitToUser(user.role, user.id, "chat:edited", { message: updated });
+        emitToUser(peerType, peerId, "chat:edited", { message: updated });
 
         ack?.({ ok: true, message: updated });
       } catch (err: any) {
@@ -171,15 +203,20 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
           user.id,
           user.role
         );
-
         if (ids.length === 0) return;
 
-        const peerId = conv.participantAId === user.id ? conv.participantBId : conv.participantAId;
-        emitToUser(peerId, "chat:read", {
+        const readerIsA =
+          conv.participantAId === user.id &&
+          conv.participantAType === participantType(user.role);
+        const peerId = readerIsA ? conv.participantBId : conv.participantAId;
+        const peerType = readerIsA ? conv.participantBType : conv.participantAType;
+
+        emitToUser(peerType, peerId, "chat:read", {
           conversationId,
           messageIds: ids,
           readAt: new Date().toISOString(),
           readBy: user.id,
+          readByRole: user.role,
         });
       } catch {
         /* ignore */
@@ -188,26 +225,29 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
 
     socket.on("chat:typing", (payload: any) => {
       const toUserId = parseInt(String(payload?.toUserId), 10);
+      const toUserType = String(payload?.toUserType || "admin") as "admin" | "visitor";
       const conversationId = parseInt(String(payload?.conversationId), 10);
       const isTyping = !!payload?.isTyping;
       if (isNaN(toUserId) || isNaN(conversationId)) return;
-      if (toUserId === user.id) return;
-      emitToUser(toUserId, "chat:typing", {
+      if (toUserId === user.id && toUserType === participantType(user.role)) return;
+      emitToUser(toUserType, toUserId, "chat:typing", {
         fromUserId: user.id,
+        fromRole: user.role,
         conversationId,
         isTyping,
       });
     });
 
     socket.on("disconnect", async () => {
-      const set = onlineSockets.get(user.id);
+      const set = onlineSockets.get(key);
       if (set) {
         set.delete(socket.id);
         if (set.size === 0) {
-          onlineSockets.delete(user.id);
-          await persistLastSeen(user.id);
+          onlineSockets.delete(key);
+          await persistLastSeen(user.role, user.id);
           broadcastPresence("presence:offline", {
             userId: user.id,
+            role: user.role,
             lastSeenAt: new Date().toISOString(),
           });
         }

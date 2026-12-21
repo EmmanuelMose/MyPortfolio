@@ -1,23 +1,32 @@
+import crypto from "crypto";
 import db from "../Drizzle/db.js";
 import {
   conversations,
   chatMessages,
   registeredAdmins,
+  visitors,
   activityLogs,
 } from "../Drizzle/schema.js";
 import { and, eq, or, desc, isNull, sql } from "drizzle-orm";
 
+export type ChatRole = "super_admin" | "admin" | "visitor";
+export type ParticipantType = "admin" | "visitor";
+
 export type ChatParticipant = {
   id: number;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: "super_admin" | "admin";
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  role: ChatRole;
   lastSeenAt: string | null;
   isActive: boolean;
 };
 
 const EDIT_WINDOW_MS = 60 * 1000;
+
+const toParticipantType = (value: string): ParticipantType =>
+  value === "visitor" ? "visitor" : "admin";
 
 const superAdminParticipant = (): ChatParticipant => ({
   id: 0,
@@ -39,30 +48,109 @@ const adminToParticipant = (a: any): ChatParticipant => ({
   isActive: a.isActive,
 });
 
-const normalizePair = (a: number, b: number): [number, number] =>
-  a < b ? [a, b] : [b, a];
+const visitorToParticipant = (v: any): ChatParticipant => ({
+  id: v.id,
+  username: v.username,
+  role: "visitor",
+  lastSeenAt: v.lastSeenAt ? new Date(v.lastSeenAt).toISOString() : null,
+  isActive: true,
+});
 
-export const listChattableUsersService = async () => {
+const normalizePair = (
+  a: number,
+  aType: ParticipantType,
+  b: number,
+  bType: ParticipantType
+) => {
+  const keyA = `${aType}:${a}`;
+  const keyB = `${bType}:${b}`;
+  return keyA < keyB
+    ? { a, aType, b, bType }
+    : { a: b, aType: bType, b: a, bType: aType };
+};
+
+export const listChattableUsersService = async (): Promise<ChatParticipant[]> => {
   const admins = await db.query.registeredAdmins.findMany({
     where: eq(registeredAdmins.isActive, true),
   });
   return [superAdminParticipant(), ...admins.map(adminToParticipant)];
 };
 
-export const getOrCreateConversationService = async (userId: number, otherId: number) => {
-  if (userId === otherId) throw new Error("You cannot start a conversation with yourself");
+export const listChattableUsersForVisitorService = async () => {
+  const admins = await db.query.registeredAdmins.findMany({
+    where: eq(registeredAdmins.isActive, true),
+  });
+  const all = [superAdminParticipant(), ...admins.map(adminToParticipant)];
+  return all.map((u) => ({
+    id: u.id,
+    firstName: u.firstName,
+    lastName: u.lastName,
+    role: u.role,
+    isActive: u.isActive,
+    lastSeenAt: u.lastSeenAt,
+  }));
+};
 
-  if (otherId !== 0) {
+export const createVisitorSessionService = async (username: string) => {
+  const trimmed = String(username || "").trim();
+  if (trimmed.length < 2) throw new Error("Username must be at least 2 characters");
+  if (trimmed.length > 255) throw new Error("Username is too long");
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const [created] = await db
+    .insert(visitors)
+    .values({
+      username: trimmed,
+      visitorToken: token,
+      lastSeenAt: new Date(),
+    })
+    .returning();
+
+  return { visitorId: created.id, username: created.username, visitorToken: token };
+};
+
+export const getVisitorByTokenService = async (token: string) => {
+  if (!token) throw new Error("Token required");
+  const found = await db.query.visitors.findFirst({
+    where: eq(visitors.visitorToken, token),
+  });
+  if (!found) throw new Error("Invalid visitor token");
+  return found;
+};
+
+export const updateVisitorLastSeenService = async (visitorId: number) => {
+  await db
+    .update(visitors)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(visitors.id, visitorId));
+};
+
+export const getOrCreateConversationService = async (
+  userId: number,
+  userType: ParticipantType,
+  otherId: number,
+  otherType: ParticipantType
+) => {
+  if (userId === otherId && userType === otherType) {
+    throw new Error("You cannot start a conversation with yourself");
+  }
+
+  if (otherType === "admin" && otherId !== 0) {
     const other = await db.query.registeredAdmins.findFirst({
       where: eq(registeredAdmins.id, otherId),
     });
     if (!other || !other.isActive) throw new Error("Recipient is not available");
   }
 
-  const [a, b] = normalizePair(userId, otherId);
+  const { a, aType, b, bType } = normalizePair(userId, userType, otherId, otherType);
 
   const existing = await db.query.conversations.findFirst({
-    where: and(eq(conversations.participantAId, a), eq(conversations.participantBId, b)),
+    where: and(
+      eq(conversations.participantAId, a),
+      eq(conversations.participantAType, aType),
+      eq(conversations.participantBId, b),
+      eq(conversations.participantBType, bType)
+    ),
   });
 
   if (existing) {
@@ -79,57 +167,122 @@ export const getOrCreateConversationService = async (userId: number, otherId: nu
 
   const [created] = await db
     .insert(conversations)
-    .values({ participantAId: a, participantBId: b })
+    .values({
+      participantAId: a,
+      participantAType: aType,
+      participantBId: b,
+      participantBType: bType,
+    })
     .returning();
 
   return created;
 };
 
-const loadParticipantMap = async (ids: Set<number>) => {
-  if (ids.size === 0) return new Map<number, any>();
-  const admins = await db.query.registeredAdmins.findMany();
-  const map = new Map<number, any>();
-  admins.forEach((a) => map.set(a.id, a));
+const loadParticipantMap = async (types: Set<ParticipantType>) => {
+  const map = new Map<string, any>();
+  if (types.has("admin")) {
+    const admins = await db.query.registeredAdmins.findMany();
+    admins.forEach((a) => map.set(`admin:${a.id}`, a));
+  }
+  if (types.has("visitor")) {
+    const visitorRows = await db.query.visitors.findMany();
+    visitorRows.forEach((v) => map.set(`visitor:${v.id}`, v));
+  }
   return map;
+};
+
+const participantFor = (
+  id: number,
+  type: ParticipantType,
+  map: Map<string, any>
+): ChatParticipant | null => {
+  if (type === "admin" && id === 0) return superAdminParticipant();
+  const found = map.get(`${type}:${id}`);
+  if (!found) return null;
+  return type === "visitor" ? visitorToParticipant(found) : adminToParticipant(found);
 };
 
 const buildConversationRow = (
   c: any,
   userId: number,
-  adminMap: Map<number, any>,
+  userType: ParticipantType,
+  participantMap: Map<string, any>,
   unreadCount: number
 ) => {
-  const participantFor = (id: number): ChatParticipant | null => {
-    if (id === 0) return superAdminParticipant();
-    const a = adminMap.get(id);
-    return a ? adminToParticipant(a) : null;
-  };
+  const aType = toParticipantType(c.participantAType);
+  const bType = toParticipantType(c.participantBType);
 
-  const aParticipant = participantFor(c.participantAId);
-  const bParticipant = participantFor(c.participantBId);
+  const aParticipant = participantFor(c.participantAId, aType, participantMap);
+  const bParticipant = participantFor(c.participantBId, bType, participantMap);
   const participants = [aParticipant, bParticipant].filter(
     (p): p is ChatParticipant => p !== null
   );
-  const isSuperAdminInvolved = c.participantAId === 0 || c.participantBId === 0;
 
-  let otherId = 0;
-  if (userId === c.participantAId) otherId = c.participantBId;
-  else if (userId === c.participantBId) otherId = c.participantAId;
-  else otherId = c.participantAId;
+  let otherId = c.participantAId;
+  let otherType: ParticipantType = aType;
 
-  const otherParticipant = participantFor(otherId);
+  if (userId === c.participantAId && userType === aType) {
+    otherId = c.participantBId;
+    otherType = bType;
+  } else if (userId === c.participantBId && userType === bType) {
+    otherId = c.participantAId;
+    otherType = aType;
+  }
+
+  const otherParticipant = participantFor(otherId, otherType, participantMap);
 
   return {
     id: c.id,
     participantAId: c.participantAId,
+    participantAType: aType,
     participantBId: c.participantBId,
+    participantBType: bType,
     lastMessageAt: c.lastMessageAt,
     lastMessagePreview: c.lastMessagePreview,
     unreadCount,
     otherParticipant,
     participants,
-    isSuperAdminInvolved,
+    isSuperAdminInvolved: c.participantAId === 0 || c.participantBId === 0,
+    isVisitorInvolved: aType === "visitor" || bType === "visitor",
   };
+};
+
+const collectTypes = (rows: any[]) => {
+  const types = new Set<ParticipantType>(["admin"]);
+  rows.forEach((c) => {
+    if (c.participantAType === "visitor" || c.participantBType === "visitor") {
+      types.add("visitor");
+    }
+  });
+  return types;
+};
+
+const unreadCountsFor = async (
+  conversationIds: number[],
+  userId: number
+): Promise<Map<number, number>> => {
+  const map = new Map<number, number>();
+  if (conversationIds.length === 0) return map;
+
+  const unreadRows = await db
+    .select({
+      conversationId: chatMessages.conversationId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(chatMessages)
+    .where(
+      and(
+        sql`${chatMessages.conversationId} = ANY(${sql.raw(
+          `ARRAY[${conversationIds.join(",")}]`
+        )})`,
+        isNull(chatMessages.readAt),
+        sql`${chatMessages.senderId} != ${userId}`
+      )
+    )
+    .groupBy(chatMessages.conversationId);
+
+  unreadRows.forEach((r) => map.set(r.conversationId, Number(r.count)));
+  return map;
 };
 
 export const listConversationsService = async (
@@ -140,6 +293,8 @@ export const listConversationsService = async (
     role === "super_admin"
       ? isNull(conversations.deletedAt)
       : and(
+          eq(conversations.participantAType, "admin"),
+          eq(conversations.participantBType, "admin"),
           or(
             eq(conversations.participantAId, userId),
             eq(conversations.participantBId, userId)
@@ -152,37 +307,44 @@ export const listConversationsService = async (
     orderBy: desc(conversations.lastMessageAt),
   });
 
-  const adminIds = new Set<number>();
-  rows.forEach((c) => {
-    if (c.participantAId !== 0) adminIds.add(c.participantAId);
-    if (c.participantBId !== 0) adminIds.add(c.participantBId);
+  const participantMap = await loadParticipantMap(collectTypes(rows));
+  const unreadMap = await unreadCountsFor(
+    rows.map((r) => r.id),
+    userId
+  );
+
+  return rows.map((c) =>
+    buildConversationRow(c, userId, "admin", participantMap, unreadMap.get(c.id) || 0)
+  );
+};
+
+export const listVisitorConversationsService = async (visitorId: number) => {
+  const rows = await db.query.conversations.findMany({
+    where: and(
+      or(
+        and(
+          eq(conversations.participantAType, "visitor"),
+          eq(conversations.participantAId, visitorId)
+        ),
+        and(
+          eq(conversations.participantBType, "visitor"),
+          eq(conversations.participantBId, visitorId)
+        )
+      ),
+      isNull(conversations.deletedAt)
+    ),
+    orderBy: desc(conversations.lastMessageAt),
   });
 
-  const adminMap = await loadParticipantMap(adminIds);
-  const conversationIds = rows.map((r) => r.id);
+  const participantMap = await loadParticipantMap(collectTypes(rows));
+  const unreadMap = await unreadCountsFor(
+    rows.map((r) => r.id),
+    visitorId
+  );
 
-  const unreadMap = new Map<number, number>();
-  if (conversationIds.length > 0) {
-    const unreadRows = await db
-      .select({
-        conversationId: chatMessages.conversationId,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(chatMessages)
-      .where(
-        and(
-          sql`${chatMessages.conversationId} = ANY(${sql.raw(
-            `ARRAY[${conversationIds.join(",")}]`
-          )})`,
-          isNull(chatMessages.readAt),
-          sql`${chatMessages.senderId} != ${userId}`
-        )
-      )
-      .groupBy(chatMessages.conversationId);
-    unreadRows.forEach((r) => unreadMap.set(r.conversationId, Number(r.count)));
-  }
-
-  return rows.map((c) => buildConversationRow(c, userId, adminMap, unreadMap.get(c.id) || 0));
+  return rows.map((c) =>
+    buildConversationRow(c, visitorId, "visitor", participantMap, unreadMap.get(c.id) || 0)
+  );
 };
 
 export const listAllAdminConversationsService = async () => {
@@ -191,31 +353,25 @@ export const listAllAdminConversationsService = async () => {
     orderBy: desc(conversations.lastMessageAt),
   });
 
-  const adminIds = new Set<number>();
-  rows.forEach((c) => {
-    if (c.participantAId !== 0) adminIds.add(c.participantAId);
-    if (c.participantBId !== 0) adminIds.add(c.participantBId);
-  });
-
-  const adminMap = await loadParticipantMap(adminIds);
+  const participantMap = await loadParticipantMap(collectTypes(rows));
 
   return rows.map((c) => {
-    const participantFor = (id: number): ChatParticipant | null => {
-      if (id === 0) return superAdminParticipant();
-      const a = adminMap.get(id);
-      return a ? adminToParticipant(a) : null;
-    };
-    const a = participantFor(c.participantAId);
-    const b = participantFor(c.participantBId);
+    const aType = toParticipantType(c.participantAType);
+    const bType = toParticipantType(c.participantBType);
+    const a = participantFor(c.participantAId, aType, participantMap);
+    const b = participantFor(c.participantBId, bType, participantMap);
     return {
       id: c.id,
       participantAId: c.participantAId,
+      participantAType: aType,
       participantBId: c.participantBId,
+      participantBType: bType,
       lastMessageAt: c.lastMessageAt,
       lastMessagePreview: c.lastMessagePreview,
       createdAt: c.createdAt,
       participants: [a, b].filter((p): p is ChatParticipant => p !== null),
       isSuperAdminInvolved: c.participantAId === 0 || c.participantBId === 0,
+      isVisitorInvolved: aType === "visitor" || bType === "visitor",
     };
   });
 };
@@ -231,12 +387,20 @@ export const getConversationByIdService = async (conversationId: number) => {
 export const canAccessConversationService = async (
   conversationId: number,
   userId: number,
-  role: "super_admin" | "admin"
+  role: ChatRole
 ) => {
   const conv = await getConversationByIdService(conversationId);
   if (conv.deletedAt) throw new Error("Conversation not found");
+
   if (role === "super_admin") return conv;
-  if (conv.participantAId !== userId && conv.participantBId !== userId) {
+
+  const aType = toParticipantType(conv.participantAType);
+  const bType = toParticipantType(conv.participantBType);
+
+  const matchesA = conv.participantAId === userId && aType === role;
+  const matchesB = conv.participantBId === userId && bType === role;
+
+  if (!matchesA && !matchesB) {
     throw new Error("You do not have access to this conversation");
   }
   return conv;
@@ -245,7 +409,7 @@ export const canAccessConversationService = async (
 export const listMessagesService = async (
   conversationId: number,
   userId: number,
-  role: "super_admin" | "admin",
+  role: ChatRole,
   before: number | null,
   limit = 50
 ) => {
@@ -266,7 +430,7 @@ export const listMessagesService = async (
 export const saveMessageService = async (
   conversationId: number,
   senderId: number,
-  senderRole: "super_admin" | "admin",
+  senderRole: ChatRole,
   body: string
 ) => {
   const trimmed = body.trim();
@@ -275,7 +439,12 @@ export const saveMessageService = async (
 
   const conv = await getConversationByIdService(conversationId);
   if (conv.deletedAt) throw new Error("Conversation not found");
-  if (conv.participantAId === conv.participantBId) throw new Error("Invalid conversation");
+
+  const aType = toParticipantType(conv.participantAType);
+  const bType = toParticipantType(conv.participantBType);
+  if (conv.participantAId === conv.participantBId && aType === bType) {
+    throw new Error("Invalid conversation");
+  }
 
   const [message] = await db
     .insert(chatMessages)
@@ -355,7 +524,7 @@ export const markMessageDeliveredService = async (messageId: number) => {
 export const markConversationReadService = async (
   conversationId: number,
   userId: number,
-  role: "super_admin" | "admin"
+  role: ChatRole
 ) => {
   const conv = await canAccessConversationService(conversationId, userId, role);
 
@@ -378,7 +547,7 @@ export const markMessagesReadUpToService = async (
   conversationId: number,
   upToMessageId: number,
   userId: number,
-  role: "super_admin" | "admin"
+  role: ChatRole
 ) => {
   await canAccessConversationService(conversationId, userId, role);
 
@@ -405,7 +574,7 @@ export const deleteConversationService = async (
 ) => {
   if (adminId !== 0) throw new Error("Only the Super Admin can delete conversations");
 
-  const conv = await getConversationByIdService(conversationId);
+  await getConversationByIdService(conversationId);
 
   await db
     .update(conversations)
@@ -416,7 +585,7 @@ export const deleteConversationService = async (
     userType: "super_admin",
     userIdentifier: "env-super-admin",
     actionType: "DELETE_CHAT_CONVERSATION",
-    actionDetails: `Deleted conversation #${conversationId} between admins ${conv.participantAId} and ${conv.participantBId}`,
+    actionDetails: `Deleted conversation #${conversationId}`,
     ipAddress,
   });
 
