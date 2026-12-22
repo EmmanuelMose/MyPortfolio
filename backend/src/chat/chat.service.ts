@@ -120,7 +120,7 @@ export const requestVisitorOtpService = async (emailRaw: string) => {
     const token = crypto.randomBytes(32).toString("hex");
     await db.insert(visitors).values({
       email,
-      username: email,
+      username: "",
       visitorToken: token,
       otpCode: otp,
       otpExpiresAt: expires,
@@ -175,8 +175,36 @@ export const verifyVisitorOtpService = async (emailRaw: string, codeRaw: string)
   return {
     visitorId: updated.id,
     email: updated.email,
+    username: updated.username || "",
+    visitorToken: updated.visitorToken,
+    needsUsername: !updated.username || updated.username.trim().length < 2,
+  };
+};
+
+export const setVisitorUsernameService = async (emailRaw: string, usernameRaw: string) => {
+  const email = normalizeEmail(emailRaw);
+  const username = String(usernameRaw || "").trim();
+  if (username.length < 2) throw new Error("Username must be at least 2 characters");
+  if (username.length > 255) throw new Error("Username is too long");
+
+  const visitor = await db.query.visitors.findFirst({
+    where: eq(visitors.email, email),
+  });
+  if (!visitor) throw new Error("Visitor not found");
+  if (!visitor.otpVerifiedAt) throw new Error("Verify your email first");
+
+  const [updated] = await db
+    .update(visitors)
+    .set({ username })
+    .where(eq(visitors.id, visitor.id))
+    .returning();
+
+  return {
+    visitorId: updated.id,
+    email: updated.email,
     username: updated.username || updated.email,
     visitorToken: updated.visitorToken,
+    needsUsername: false,
   };
 };
 
@@ -363,14 +391,17 @@ export const listConversationsService = async (
   const where =
     role === "super_admin"
       ? isNull(conversations.deletedAt)
-      : and(
-          eq(conversations.participantAType, "admin"),
-          eq(conversations.participantBType, "admin"),
-          or(
+      : or(
+          and(
+            eq(conversations.participantAType, "admin"),
             eq(conversations.participantAId, userId),
-            eq(conversations.participantBId, userId)
+            isNull(conversations.deletedAt)
           ),
-          isNull(conversations.deletedAt)
+          and(
+            eq(conversations.participantBType, "admin"),
+            eq(conversations.participantBId, userId),
+            isNull(conversations.deletedAt)
+          )
         );
 
   const rows = await db.query.conversations.findMany({
@@ -566,7 +597,6 @@ export const notifyVisitorOfflineService = async (
       html
     );
   } catch {
-    /* ignore */
   }
 };
 
@@ -597,7 +627,6 @@ export const notifyVisitorReplyService = async (
       html
     );
   } catch {
-    /* ignore */
   }
 };
 
@@ -708,18 +737,16 @@ export const deleteConversationService = async (
 ) => {
   if (adminId !== 0) throw new Error("Only the Super Admin can delete conversations");
 
-  await getConversationByIdService(conversationId);
+  const conv = await getConversationByIdService(conversationId);
 
-  await db
-    .update(conversations)
-    .set({ deletedAt: new Date(), deletedByAdminId: adminId })
-    .where(eq(conversations.id, conversationId));
+  await db.delete(chatMessages).where(eq(chatMessages.conversationId, conversationId));
+  await db.delete(conversations).where(eq(conversations.id, conversationId));
 
   await db.insert(activityLogs).values({
     userType: "super_admin",
     userIdentifier: "env-super-admin",
     actionType: "DELETE_CHAT_CONVERSATION",
-    actionDetails: `Deleted conversation #${conversationId}`,
+    actionDetails: `Permanently deleted conversation #${conversationId} (${conv.participantAType}:${conv.participantAId} ↔ ${conv.participantBType}:${conv.participantBId})`,
     ipAddress,
   });
 

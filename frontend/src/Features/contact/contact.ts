@@ -22,6 +22,7 @@ export type VisitorSession = {
   email: string;
   username: string;
   visitorToken: string;
+  needsUsername?: boolean;
 };
 
 export type VisitorAdmin = {
@@ -134,6 +135,11 @@ export const requestVisitorCode = async (email: string) => {
 
 export const verifyVisitorCode = async (email: string, code: string): Promise<VisitorSession> => {
   const response = await axios.post(`${ApiDomain}/chat/visitor/verify-code`, { email, code });
+  return response.data.data;
+};
+
+export const setVisitorUsername = async (email: string, username: string): Promise<VisitorSession> => {
+  const response = await axios.post(`${ApiDomain}/chat/visitor/username`, { email, username });
   return response.data.data;
 };
 

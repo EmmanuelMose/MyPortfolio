@@ -5,6 +5,7 @@ import { createVisitorSocket } from "../../utils/socket";
 import {
   requestVisitorCode,
   verifyVisitorCode,
+  setVisitorUsername,
   getVisitorMe,
   fetchVisitorAdmins,
   fetchVisitorConversations,
@@ -25,9 +26,11 @@ const LiveChat = () => {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<VisitorSession | null>(null);
 
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [step, setStep] = useState<"email" | "code" | "username">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [pendingUsernameEmail, setPendingUsernameEmail] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
@@ -42,6 +45,7 @@ const LiveChat = () => {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [typingPeer, setTypingPeer] = useState<number | null>(null);
+  const [sentNotice, setSentNotice] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -62,9 +66,14 @@ const LiveChat = () => {
       try {
         const parsed = JSON.parse(stored) as VisitorSession;
         const me = await getVisitorMe(parsed.visitorToken);
-        setSession(me);
         setEmail(me.email);
         localStorage.setItem(EMAIL_KEY, me.email);
+        if (me.needsUsername) {
+          setPendingUsernameEmail(me.email);
+          setStep("username");
+          return;
+        }
+        setSession(me);
       } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
@@ -187,6 +196,12 @@ const LiveChat = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingPeer]);
 
+  useEffect(() => {
+    if (!sentNotice) return;
+    const t = window.setTimeout(() => setSentNotice(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [sentNotice]);
+
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
@@ -217,13 +232,43 @@ const LiveChat = () => {
     setLoading(true);
     try {
       const s = await verifyVisitorCode(email.trim().toLowerCase(), code.trim());
+      setCode("");
+
+      if (s.needsUsername) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        setPendingUsernameEmail(s.email);
+        setInfoMessage("Email verified. Now choose the username you will be addressed with.");
+        setStep("username");
+        return;
+      }
+
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
       setSession(s);
-      setCode("");
       setInfoMessage(null);
-      toast.success(`Welcome back, ${s.email}`);
+      toast.success(`Welcome back, ${s.username || s.email}`);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Invalid code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSetUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (usernameInput.trim().length < 2) {
+      toast.error("Username must be at least 2 characters");
+      return;
+    }
+    setLoading(true);
+    try {
+      const s = await setVisitorUsername(pendingUsernameEmail, usernameInput.trim());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      setSession(s);
+      setUsernameInput("");
+      setInfoMessage(null);
+      toast.success(`You will be addressed as ${s.username}`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to save username");
     } finally {
       setLoading(false);
     }
@@ -239,14 +284,17 @@ const LiveChat = () => {
     setAdmins([]);
     setOnlineIds(new Set());
     setCode("");
+    setUsernameInput("");
     setStep("email");
     setInfoMessage(null);
     setShowList(true);
+    setSentNotice(null);
   };
 
   const openConversation = async (conv: VisitorConversation) => {
     setActiveConv(conv);
     setShowList(false);
+    setSentNotice(null);
     try {
       const msgs = await fetchVisitorMessages(session!.visitorToken, conv.id);
       setMessages(msgs);
@@ -297,21 +345,62 @@ const LiveChat = () => {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     const peer = activeConv?.otherParticipant;
-    if (!text.trim() || !activeConv || !peer) return;
+    if (!text.trim() || !activeConv || !peer || sending) return;
+
+    const body = text.trim();
     setSending(true);
+    setText("");
+
+    const optimistic: ChatMessage = {
+      id: -Date.now(),
+      conversationId: activeConv.id,
+      senderId: session!.visitorId,
+      senderRole: "visitor",
+      body,
+      createdAt: new Date().toISOString(),
+      deliveredAt: null,
+      readAt: null,
+      editedAt: null,
+    };
+    setMessages((prev) => [...prev, optimistic]);
 
     socketRef.current?.emit(
       "chat:send",
       {
         toUserId: peer.id,
         toUserType: "admin",
-        body: text.trim(),
+        body,
       },
       (res: any) => {
         setSending(false);
         if (res?.ok) {
-          setText("");
+          setMessages((prev) => {
+            const withoutTemp = prev.filter((m) => m.id !== optimistic.id);
+            const exists = withoutTemp.some((m) => m.id === res.message?.id);
+            if (exists || !res.message) return withoutTemp;
+            return [...withoutTemp, res.message];
+          });
+
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.id === activeConv.id
+                ? {
+                    ...c,
+                    lastMessagePreview: body.slice(0, 120),
+                    lastMessageAt: new Date().toISOString(),
+                  }
+                : c
+            )
+          );
+
+          setSentNotice(
+            res?.delivered
+              ? "Message sent and delivered."
+              : "Message sent. The admin is offline and will reply later — you will be notified by email."
+          );
         } else {
+          setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
+          setText(body);
           toast.error(res?.error || "Failed to send message");
         }
       }
@@ -371,7 +460,7 @@ const LiveChat = () => {
         onClick={() => setOpen((v) => !v)}
         aria-label="Live chat"
       >
-        {open ? "X" : "Chat"}
+        {open ? "Close" : "Chat"}
       </button>
 
       {open && (
@@ -379,7 +468,11 @@ const LiveChat = () => {
           <div className="lc-head">
             <div className="lc-head-left">
               <span className="lc-head-title">Live Chat</span>
-              {session && <span className="lc-head-user">{session.email}</span>}
+              {session && (
+                <span className="lc-head-user">
+                  {session.username} · {session.email}
+                </span>
+              )}
             </div>
             {session && (
               <button className="lc-logout" onClick={handleLogout} title="Sign out">
@@ -392,7 +485,7 @@ const LiveChat = () => {
             <form className="lc-start" onSubmit={handleRequestCode}>
               <p className="lc-start-text">
                 Enter your email address. We will send a 6-digit code to confirm it is you.
-                Once verified, all your previous chats with admins will be restored.
+                After verification you will choose the username you will be addressed with.
               </p>
               <div className="lc-start-row">
                 <input
@@ -428,8 +521,7 @@ const LiveChat = () => {
               </button>
               <button
                 type="button"
-                className="lc-logout"
-                style={{ width: "100%" }}
+                className="lc-logout lc-logout-full"
                 onClick={() => {
                   setStep("email");
                   setCode("");
@@ -438,6 +530,25 @@ const LiveChat = () => {
                 disabled={loading}
               >
                 Use a different email
+              </button>
+            </form>
+          )}
+
+          {!session && step === "username" && (
+            <form className="lc-start" onSubmit={handleSetUsername}>
+              {infoMessage && <p className="lc-start-text">{infoMessage}</p>}
+              <div className="lc-start-row">
+                <input
+                  type="text"
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  placeholder="Your username"
+                  maxLength={40}
+                  disabled={loading}
+                />
+              </div>
+              <button type="submit" className="lc-start-btn" disabled={loading}>
+                {loading ? "Saving..." : "Continue"}
               </button>
             </form>
           )}
@@ -451,36 +562,45 @@ const LiveChat = () => {
                 <div className="lc-chat-user">
                   <span className="lc-chat-name">{adminName(activePeer)}</span>
                   <span className={`lc-status ${peerOnline ? "lc-online" : "lc-offline"}`}>
-                    {peerOnline
-                      ? "Online"
-                      : "Offline — reply will be sent later and you will get an email"}
+                    {peerOnline ? "Online" : "Offline — reply will be sent later"}
                   </span>
                 </div>
               </div>
 
               <div className="lc-messages">
-                {messages.map((m) => {
-                  const mine = m.senderRole === "visitor";
-                  return (
-                    <div
-                      key={m.id}
-                      className={`lc-msg ${mine ? "lc-msg-mine" : "lc-msg-theirs"}`}
-                    >
-                      <div className="lc-msg-body">{m.body}</div>
-                      <div className="lc-msg-meta">
-                        {new Date(m.createdAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                        {mine && m.readAt && " · Read"}
-                        {mine && !m.readAt && m.deliveredAt && " · Delivered"}
+                {messages.length === 0 ? (
+                  <div className="lc-empty">No messages yet. Say hello.</div>
+                ) : (
+                  messages.map((m) => {
+                    const mine = m.senderRole === "visitor";
+                    const pending = m.id < 0;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`lc-msg ${mine ? "lc-msg-mine" : "lc-msg-theirs"} ${
+                          pending ? "lc-msg-pending" : ""
+                        }`}
+                      >
+                        <div className="lc-msg-body">{m.body}</div>
+                        <div className="lc-msg-meta">
+                          {new Date(m.createdAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {pending && " · Sending..."}
+                          {mine && !pending && m.readAt && " · Read"}
+                          {mine && !pending && !m.readAt && m.deliveredAt && " · Delivered"}
+                          {mine && !pending && !m.readAt && !m.deliveredAt && " · Sent"}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
                 {typingPeer && <div className="lc-typing">Admin is typing...</div>}
                 <div ref={messagesEndRef} />
               </div>
+
+              {sentNotice && <div className="lc-sent-notice">{sentNotice}</div>}
 
               <form className="lc-form" onSubmit={handleSend}>
                 <input
@@ -491,7 +611,7 @@ const LiveChat = () => {
                   disabled={sending}
                 />
                 <button type="submit" disabled={sending || !text.trim()}>
-                  Send
+                  {sending ? "Sending..." : "Send"}
                 </button>
               </form>
             </div>

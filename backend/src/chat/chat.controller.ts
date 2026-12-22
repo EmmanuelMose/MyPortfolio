@@ -5,6 +5,7 @@ import {
   listChattableUsersForVisitorService,
   requestVisitorOtpService,
   verifyVisitorOtpService,
+  setVisitorUsernameService,
   getVisitorByTokenService,
   getOrCreateConversationService,
   listConversationsService,
@@ -85,16 +86,25 @@ export const verifyVisitorOtpController = async (req: Request, res: Response) =>
     const session = await verifyVisitorOtpService(email, code);
     res.json({
       success: true,
-      data: {
-        visitorId: session.visitorId,
-        email: session.email,
-        username: session.username,
-        visitorToken: session.visitorToken,
-      },
+      data: session,
       message: "Email verified.",
     });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Failed to verify code" });
+  }
+};
+
+export const setVisitorUsernameController = async (req: Request, res: Response) => {
+  try {
+    const { email, username } = req.body;
+    const session = await setVisitorUsernameService(email, username);
+    res.json({
+      success: true,
+      data: session,
+      message: "Username saved.",
+    });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to save username" });
   }
 };
 
@@ -109,6 +119,7 @@ export const getVisitorMeController = async (req: Request, res: Response) => {
         email: visitor.email,
         username: visitor.username || visitor.email,
         visitorToken: visitor.visitorToken,
+        needsUsername: !visitor.username || visitor.username.trim().length < 2,
       },
     });
   } catch (error: any) {

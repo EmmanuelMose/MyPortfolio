@@ -5,6 +5,7 @@ import {
   listChatUsersForVisitorController,
   requestVisitorOtpController,
   verifyVisitorOtpController,
+  setVisitorUsernameController,
   getVisitorMeController,
   startConversationController,
   startVisitorConversationController,
@@ -23,6 +24,7 @@ const chatRouter = Router();
 
 chatRouter.post("/visitor/request-code", requestVisitorOtpController);
 chatRouter.post("/visitor/verify-code", verifyVisitorOtpController);
+chatRouter.post("/visitor/username", setVisitorUsernameController);
 chatRouter.get("/visitor/me", getVisitorMeController);
 chatRouter.get("/visitor/admins", listChatUsersForVisitorController);
 chatRouter.get("/visitor/conversations", listVisitorConversationsController);

@@ -18,7 +18,7 @@ let io: Server | null = null;
 
 const onlineSockets = new Map<string, Set<string>>();
 const socketLastActivity = new Map<string, number>();
-const SEND_RATE_MS = 2000;
+const SEND_RATE_MS = 500;
 
 const userKey = (role: string, id: number) => `${role}:${id}`;
 const roomFor = (role: string, id: number) => `${role}:${id}`;
@@ -31,6 +31,11 @@ const emitToUser = (role: string, id: number, event: string, payload: any) => {
   if (!set || set.size === 0) return false;
   set.forEach((sid) => io?.to(sid).emit(event, payload));
   return true;
+};
+
+const isOnline = (role: string, id: number) => {
+  const set = onlineSockets.get(userKey(role, id));
+  return !!set && set.size > 0;
 };
 
 const broadcastPresence = (event: string, payload: any) => {
@@ -49,7 +54,6 @@ const persistLastSeen = async (role: SocketUser["role"], id: number) => {
         .where(eq(registeredAdmins.id, id));
     }
   } catch {
-    /* ignore */
   }
 };
 
@@ -135,6 +139,8 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
         const peerId = senderIsA ? conv.participantBId : conv.participantAId;
         const peerType = senderIsA ? conv.participantBType : conv.participantAType;
 
+        const peerOnline = isOnline(peerType, peerId);
+
         const delivered = emitToUser(peerType, peerId, "chat:new", {
           message,
           conversationId: conv.id,
@@ -142,14 +148,14 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
           senderRole: user.role,
         });
 
-        if (delivered) {
+        if (delivered && peerOnline) {
           const updated = await markMessageDeliveredService(message.id);
           if (updated) message.deliveredAt = updated.deliveredAt;
           emitToUser(user.role, user.id, "chat:delivered", {
             messageId: message.id,
             deliveredAt: message.deliveredAt,
           });
-        } else {
+        } else if (!peerOnline) {
           if (user.role === "visitor") {
             const recipientName =
               peerType === "admin" && peerId === 0
@@ -159,7 +165,11 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
           }
         }
 
-        if (peerType === "visitor" && (user.role === "admin" || user.role === "super_admin")) {
+        if (
+          peerType === "visitor" &&
+          (user.role === "admin" || user.role === "super_admin") &&
+          !isOnline("visitor", peerId)
+        ) {
           await notifyVisitorReplyService(peerId, displayName(user), message.body.slice(0, 200));
         }
 
@@ -171,7 +181,7 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
           preview: message.body.slice(0, 120),
         });
 
-        ack?.({ ok: true, message, conversationId: conv.id });
+        ack?.({ ok: true, message, conversationId: conv.id, delivered: peerOnline });
       } catch (err: any) {
         ack?.({ ok: false, error: err?.message || "Failed to send message" });
       }
@@ -235,7 +245,6 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
           readByRole: user.role,
         });
       } catch {
-        /* ignore */
       }
     });
 
