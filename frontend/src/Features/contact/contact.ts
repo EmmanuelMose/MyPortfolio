@@ -19,6 +19,7 @@ export type PublicSettings = {
 
 export type VisitorSession = {
   visitorId: number;
+  email: string;
   username: string;
   visitorToken: string;
 };
@@ -126,12 +127,13 @@ export const fetchPublicSettings = async (): Promise<PublicSettings> => {
   }
 };
 
-export const createVisitorSession = async (
-  username: string
-): Promise<VisitorSession> => {
-  const response = await axios.post(`${ApiDomain}/chat/visitor/session`, {
-    username,
-  });
+export const requestVisitorCode = async (email: string) => {
+  const response = await axios.post(`${ApiDomain}/chat/visitor/request-code`, { email });
+  return response.data;
+};
+
+export const verifyVisitorCode = async (email: string, code: string): Promise<VisitorSession> => {
+  const response = await axios.post(`${ApiDomain}/chat/visitor/verify-code`, { email, code });
   return response.data.data;
 };
 

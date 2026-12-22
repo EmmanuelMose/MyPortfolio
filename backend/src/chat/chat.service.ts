@@ -8,6 +8,7 @@ import {
   activityLogs,
 } from "../Drizzle/schema.js";
 import { and, eq, or, desc, isNull, sql } from "drizzle-orm";
+import { sendEmail } from "../mailer/mailer.js";
 
 export type ChatRole = "super_admin" | "admin" | "visitor";
 export type ParticipantType = "admin" | "visitor";
@@ -24,6 +25,7 @@ export type ChatParticipant = {
 };
 
 const EDIT_WINDOW_MS = 60 * 1000;
+const OTP_TTL_MS = 10 * 60 * 1000;
 
 const toParticipantType = (value: string): ParticipantType =>
   value === "visitor" ? "visitor" : "admin";
@@ -50,7 +52,8 @@ const adminToParticipant = (a: any): ChatParticipant => ({
 
 const visitorToParticipant = (v: any): ChatParticipant => ({
   id: v.id,
-  username: v.username,
+  email: v.email,
+  username: v.username || v.email,
   role: "visitor",
   lastSeenAt: v.lastSeenAt ? new Date(v.lastSeenAt).toISOString() : null,
   isActive: true,
@@ -68,6 +71,12 @@ const normalizePair = (
     ? { a, aType, b, bType }
     : { a: b, aType: bType, b: a, bType: aType };
 };
+
+const normalizeEmail = (email: string) => String(email || "").trim().toLowerCase();
+
+const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 
 export const listChattableUsersService = async (): Promise<ChatParticipant[]> => {
   const admins = await db.query.registeredAdmins.findMany({
@@ -91,22 +100,84 @@ export const listChattableUsersForVisitorService = async () => {
   }));
 };
 
-export const createVisitorSessionService = async (username: string) => {
-  const trimmed = String(username || "").trim();
-  if (trimmed.length < 2) throw new Error("Username must be at least 2 characters");
-  if (trimmed.length > 255) throw new Error("Username is too long");
+export const requestVisitorOtpService = async (emailRaw: string) => {
+  const email = normalizeEmail(emailRaw);
+  if (!isValidEmail(email)) throw new Error("Enter a valid email address");
 
-  const token = crypto.randomBytes(32).toString("hex");
-  const [created] = await db
-    .insert(visitors)
-    .values({
-      username: trimmed,
+  const otp = generateOtp();
+  const expires = new Date(Date.now() + OTP_TTL_MS);
+
+  const existing = await db.query.visitors.findFirst({
+    where: eq(visitors.email, email),
+  });
+
+  if (existing) {
+    await db
+      .update(visitors)
+      .set({ otpCode: otp, otpExpiresAt: expires, otpVerifiedAt: null })
+      .where(eq(visitors.id, existing.id));
+  } else {
+    const token = crypto.randomBytes(32).toString("hex");
+    await db.insert(visitors).values({
+      email,
+      username: email,
       visitorToken: token,
+      otpCode: otp,
+      otpExpiresAt: expires,
+      otpVerifiedAt: null,
+      lastSeenAt: new Date(),
+    });
+  }
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+      <h2 style="color:#0f9d58;margin:0 0 12px;">Your Live Chat Verification Code</h2>
+      <p style="color:#475569;line-height:1.6;">Enter this code in the live chat window to verify your email and continue.</p>
+      <div style="font-size:30px;font-weight:800;letter-spacing:6px;text-align:center;padding:18px;background:#f8fafc;border-radius:10px;color:#111;">${otp}</div>
+      <p style="color:#94a3b8;font-size:12px;margin-top:18px;">This code expires in 10 minutes. If you did not request it, ignore this email.</p>
+    </div>
+  `;
+
+  await sendEmail(email, "Your Live Chat Verification Code", `Your verification code is ${otp}`, html);
+
+  return { email, expiresAt: expires.toISOString() };
+};
+
+export const verifyVisitorOtpService = async (emailRaw: string, codeRaw: string) => {
+  const email = normalizeEmail(emailRaw);
+  const code = String(codeRaw || "").trim();
+
+  if (!isValidEmail(email)) throw new Error("Enter a valid email address");
+  if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit code");
+
+  const visitor = await db.query.visitors.findFirst({
+    where: eq(visitors.email, email),
+  });
+  if (!visitor) throw new Error("No login request found for this email");
+  if (!visitor.otpCode || !visitor.otpExpiresAt) throw new Error("No active code. Request a new one.");
+  if (new Date(visitor.otpExpiresAt).getTime() < Date.now()) throw new Error("Code expired. Request a new one.");
+  if (visitor.otpCode !== code) throw new Error("Invalid code");
+
+  const newToken = crypto.randomBytes(32).toString("hex");
+
+  const [updated] = await db
+    .update(visitors)
+    .set({
+      otpCode: null,
+      otpExpiresAt: null,
+      otpVerifiedAt: new Date(),
+      visitorToken: newToken,
       lastSeenAt: new Date(),
     })
+    .where(eq(visitors.id, visitor.id))
     .returning();
 
-  return { visitorId: created.id, username: created.username, visitorToken: token };
+  return {
+    visitorId: updated.id,
+    email: updated.email,
+    username: updated.username || updated.email,
+    visitorToken: updated.visitorToken,
+  };
 };
 
 export const getVisitorByTokenService = async (token: string) => {
@@ -465,6 +536,69 @@ export const saveMessageService = async (
     .where(eq(conversations.id, conversationId));
 
   return message;
+};
+
+export const notifyVisitorOfflineService = async (
+  visitorId: number,
+  adminName: string,
+  messagePreview: string
+) => {
+  try {
+    const visitor = await db.query.visitors.findFirst({
+      where: eq(visitors.id, visitorId),
+    });
+    if (!visitor?.email) return;
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+        <h2 style="color:#0f9d58;margin:0 0 12px;">Your message was received</h2>
+        <p style="color:#475569;line-height:1.6;">Hello,</p>
+        <p style="color:#475569;line-height:1.6;">You sent a live chat message to <strong>${adminName}</strong>, but no one is online right now. Your message has been stored and the reply will be sent later.</p>
+        <p style="color:#475569;line-height:1.6;">Message: <em>${messagePreview}</em></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:18px;">When the reply is sent, you will receive another email telling you to log in to check.</p>
+      </div>
+    `;
+
+    await sendEmail(
+      visitor.email,
+      "Live Chat: No one is online — your message will be answered later",
+      `Your message to ${adminName} was stored. The reply will be sent later.`,
+      html
+    );
+  } catch {
+    /* ignore */
+  }
+};
+
+export const notifyVisitorReplyService = async (
+  visitorId: number,
+  senderName: string,
+  messagePreview: string
+) => {
+  try {
+    const visitor = await db.query.visitors.findFirst({
+      where: eq(visitors.id, visitorId),
+    });
+    if (!visitor?.email) return;
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
+        <h2 style="color:#0f9d58;margin:0 0 12px;">You have a new reply</h2>
+        <p style="color:#475569;line-height:1.6;">Hello,</p>
+        <p style="color:#475569;line-height:1.6;"><strong>${senderName}</strong> has replied to your live chat message. Log in to the live chat to read and continue the conversation.</p>
+        <p style="color:#475569;line-height:1.6;">Reply preview: <em>${messagePreview}</em></p>
+      </div>
+    `;
+
+    await sendEmail(
+      visitor.email,
+      "Live Chat: A reply has been sent — log in to check",
+      `${senderName} replied to your live chat message. Log in to check.`,
+      html
+    );
+  } catch {
+    /* ignore */
+  }
 };
 
 export const editMessageService = async (

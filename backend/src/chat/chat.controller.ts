@@ -3,7 +3,8 @@ import { AuthRequest } from "../middleware/auth.middleware.js";
 import {
   listChattableUsersService,
   listChattableUsersForVisitorService,
-  createVisitorSessionService,
+  requestVisitorOtpService,
+  verifyVisitorOtpService,
   getVisitorByTokenService,
   getOrCreateConversationService,
   listConversationsService,
@@ -18,7 +19,7 @@ import {
 } from "./chat.service.js";
 
 interface VisitorRequest extends Request {
-  visitor?: { id: number; username: string; visitorToken: string };
+  visitor?: { id: number; email: string; username: string; visitorToken: string };
 }
 
 const parseId = (id: string | string[] | undefined): number | null => {
@@ -38,7 +39,8 @@ const requireVisitor = async (req: VisitorRequest) => {
   const visitor = await getVisitorByTokenService(token);
   req.visitor = {
     id: visitor.id,
-    username: visitor.username,
+    email: visitor.email,
+    username: visitor.username || visitor.email,
     visitorToken: visitor.visitorToken,
   };
   return req.visitor;
@@ -63,13 +65,36 @@ export const listChatUsersForVisitorController = async (_req: Request, res: Resp
   }
 };
 
-export const createVisitorSessionController = async (req: Request, res: Response) => {
+export const requestVisitorOtpController = async (req: Request, res: Response) => {
   try {
-    const { username } = req.body;
-    const session = await createVisitorSessionService(username);
-    res.status(201).json({ success: true, data: session });
+    const { email } = req.body;
+    const result = await requestVisitorOtpService(email);
+    res.json({
+      success: true,
+      data: result,
+      message: "Verification code sent to your email.",
+    });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to create session" });
+    res.status(400).json({ success: false, message: error.message || "Failed to send code" });
+  }
+};
+
+export const verifyVisitorOtpController = async (req: Request, res: Response) => {
+  try {
+    const { email, code } = req.body;
+    const session = await verifyVisitorOtpService(email, code);
+    res.json({
+      success: true,
+      data: {
+        visitorId: session.visitorId,
+        email: session.email,
+        username: session.username,
+        visitorToken: session.visitorToken,
+      },
+      message: "Email verified.",
+    });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message || "Failed to verify code" });
   }
 };
 
@@ -81,7 +106,8 @@ export const getVisitorMeController = async (req: Request, res: Response) => {
       success: true,
       data: {
         visitorId: visitor.id,
-        username: visitor.username,
+        email: visitor.email,
+        username: visitor.username || visitor.email,
         visitorToken: visitor.visitorToken,
       },
     });

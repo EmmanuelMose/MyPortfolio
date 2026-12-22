@@ -495,3 +495,20 @@ a.contact-info-value:hover {
     opacity: 1;
   }
 }
+.contact-feedback {
+  margin-top: 4px;
+  padding: 12px 14px;
+  background: rgba(66, 230, 66, 0.06);
+  border: 1px solid rgba(66, 230, 66, 0.28);
+  border-left: 3px solid #42e642;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #c8c8c8;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.contact-feedback strong {
+  color: #42e642;
+  font-weight: 700;
+}

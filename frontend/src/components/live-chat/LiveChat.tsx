@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, User, MessageCircle, X, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import type { Socket } from "socket.io-client";
 import { createVisitorSocket } from "../../utils/socket";
 import {
-  createVisitorSession,
+  requestVisitorCode,
+  verifyVisitorCode,
   getVisitorMe,
   fetchVisitorAdmins,
   fetchVisitorConversations,
@@ -18,13 +18,18 @@ import {
 } from "../../Features/contact/contact";
 import "./LiveChat.css";
 
-const STORAGE_KEY = "portfolio_visitor_chat";
+const STORAGE_KEY = "portfolio_visitor_chat_v2";
+const EMAIL_KEY = "portfolio_visitor_email";
 
 const LiveChat = () => {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<VisitorSession | null>(null);
-  const [username, setUsername] = useState("");
-  const [starting, setStarting] = useState(false);
+
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   const [admins, setAdmins] = useState<VisitorAdmin[]>([]);
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
@@ -48,6 +53,9 @@ const LiveChat = () => {
   }, [activeConv]);
 
   useEffect(() => {
+    const storedEmail = localStorage.getItem(EMAIL_KEY);
+    if (storedEmail) setEmail(storedEmail);
+
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return;
     const restore = async () => {
@@ -55,6 +63,8 @@ const LiveChat = () => {
         const parsed = JSON.parse(stored) as VisitorSession;
         const me = await getVisitorMe(parsed.visitorToken);
         setSession(me);
+        setEmail(me.email);
+        localStorage.setItem(EMAIL_KEY, me.email);
       } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
@@ -177,22 +187,45 @@ const LiveChat = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingPeer]);
 
-  const handleStartSession = async (e: React.FormEvent) => {
+  const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username.trim().length < 2) {
-      toast.error("Username must be at least 2 characters");
+    if (!email.trim()) {
+      toast.error("Enter your email address");
       return;
     }
-    setStarting(true);
+    setLoading(true);
+    setInfoMessage(null);
     try {
-      const s = await createVisitorSession(username.trim());
+      await requestVisitorCode(email.trim().toLowerCase());
+      localStorage.setItem(EMAIL_KEY, email.trim().toLowerCase());
+      setStep("code");
+      setInfoMessage("A 6-digit verification code has been sent to your email. Enter it below.");
+      toast.success("Verification code sent to your email");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to send code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(code.trim())) {
+      toast.error("Enter the 6-digit code");
+      return;
+    }
+    setLoading(true);
+    try {
+      const s = await verifyVisitorCode(email.trim().toLowerCase(), code.trim());
       localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
       setSession(s);
-      toast.success(`Welcome, ${s.username}`);
+      setCode("");
+      setInfoMessage(null);
+      toast.success(`Welcome back, ${s.email}`);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to start session");
+      toast.error(err?.response?.data?.message || "Invalid code");
     } finally {
-      setStarting(false);
+      setLoading(false);
     }
   };
 
@@ -205,7 +238,10 @@ const LiveChat = () => {
     setActiveConv(null);
     setAdmins([]);
     setOnlineIds(new Set());
-    setUsername("");
+    setCode("");
+    setStep("email");
+    setInfoMessage(null);
+    setShowList(true);
   };
 
   const openConversation = async (conv: VisitorConversation) => {
@@ -335,8 +371,7 @@ const LiveChat = () => {
         onClick={() => setOpen((v) => !v)}
         aria-label="Live chat"
       >
-        {open ? <X size={20} /> : <MessageCircle size={20} />}
-        {!open && <span className="lc-fab-dot" />}
+        {open ? "X" : "Chat"}
       </button>
 
       {open && (
@@ -344,7 +379,7 @@ const LiveChat = () => {
           <div className="lc-head">
             <div className="lc-head-left">
               <span className="lc-head-title">Live Chat</span>
-              {session && <span className="lc-head-user">@{session.username}</span>}
+              {session && <span className="lc-head-user">{session.email}</span>}
             </div>
             {session && (
               <button className="lc-logout" onClick={handleLogout} title="Sign out">
@@ -353,38 +388,72 @@ const LiveChat = () => {
             )}
           </div>
 
-          {!session ? (
-            <form className="lc-start" onSubmit={handleStartSession}>
+          {!session && step === "email" && (
+            <form className="lc-start" onSubmit={handleRequestCode}>
               <p className="lc-start-text">
-                Enter a username to start chatting with our team in real time.
+                Enter your email address. We will send a 6-digit code to confirm it is you.
+                Once verified, all your previous chats with admins will be restored.
               </p>
               <div className="lc-start-row">
-                <User size={16} />
                 <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Your username"
-                  maxLength={255}
-                  disabled={starting}
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  disabled={loading}
                 />
               </div>
-              <button type="submit" className="lc-start-btn" disabled={starting}>
-                {starting ? "Starting..." : "Start Chat"}
+              <button type="submit" className="lc-start-btn" disabled={loading}>
+                {loading ? "Sending code..." : "Send verification code"}
               </button>
             </form>
-          ) : activeConv && activePeer && !showList ? (
+          )}
+
+          {!session && step === "code" && (
+            <form className="lc-start" onSubmit={handleVerifyCode}>
+              {infoMessage && <p className="lc-start-text">{infoMessage}</p>}
+              <div className="lc-start-row">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ""))}
+                  placeholder="6-digit code"
+                  disabled={loading}
+                />
+              </div>
+              <button type="submit" className="lc-start-btn" disabled={loading}>
+                {loading ? "Verifying..." : "Verify and continue"}
+              </button>
+              <button
+                type="button"
+                className="lc-logout"
+                style={{ width: "100%" }}
+                onClick={() => {
+                  setStep("email");
+                  setCode("");
+                  setInfoMessage(null);
+                }}
+                disabled={loading}
+              >
+                Use a different email
+              </button>
+            </form>
+          )}
+
+          {session && activeConv && activePeer && !showList && (
             <div className="lc-chat">
               <div className="lc-chat-head">
                 <button className="lc-back" onClick={() => setShowList(true)}>
-                  <ChevronLeft size={16} />
+                  Back
                 </button>
                 <div className="lc-chat-user">
                   <span className="lc-chat-name">{adminName(activePeer)}</span>
                   <span className={`lc-status ${peerOnline ? "lc-online" : "lc-offline"}`}>
                     {peerOnline
                       ? "Online"
-                      : "Offline — messages delivered when they return"}
+                      : "Offline — reply will be sent later and you will get an email"}
                   </span>
                 </div>
               </div>
@@ -422,11 +491,13 @@ const LiveChat = () => {
                   disabled={sending}
                 />
                 <button type="submit" disabled={sending || !text.trim()}>
-                  <Send size={16} />
+                  Send
                 </button>
               </form>
             </div>
-          ) : (
+          )}
+
+          {session && !(activeConv && activePeer && !showList) && (
             <div className="lc-list">
               {conversations.length > 0 && (
                 <div className="lc-section">
@@ -437,9 +508,6 @@ const LiveChat = () => {
                       className="lc-conv"
                       onClick={() => openConversation(c)}
                     >
-                      <div className="lc-conv-avatar">
-                        <User size={15} />
-                      </div>
                       <div className="lc-conv-info">
                         <span className="lc-conv-name">
                           {c.otherParticipant ? adminName(c.otherParticipant) : "Admin"}
@@ -460,7 +528,9 @@ const LiveChat = () => {
                 <div className="lc-section-label">
                   Talk to an Admin{" "}
                   <span className={anyAdminOnline ? "lc-online" : "lc-offline"}>
-                    · {anyAdminOnline ? "Admins online" : "No admins online — leave a message"}
+                    {anyAdminOnline
+                      ? "— some admins are online"
+                      : "— no admins online, leave a message and you will get an email update"}
                   </span>
                 </div>
                 {sortedAdmins.map((a) => (
@@ -469,9 +539,6 @@ const LiveChat = () => {
                     className="lc-admin"
                     onClick={() => startWithAdmin(a)}
                   >
-                    <div className="lc-conv-avatar">
-                      <User size={15} />
-                    </div>
                     <div className="lc-conv-info">
                       <span className="lc-conv-name">{adminName(a)}</span>
                       <span

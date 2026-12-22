@@ -84,8 +84,9 @@ export const socketAuthMiddleware = async (
 
     socket.user = {
       id: visitor.id,
+      email: visitor.email,
       role: "visitor",
-      username: visitor.username,
+      username: visitor.username || visitor.email,
     } as SocketUser;
 
     await db

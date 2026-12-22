@@ -5,7 +5,6 @@ import {
   fetchPublicSettings,
   type PublicSettings,
 } from "../../Features/contact/contact";
-import { Mail, Phone, MessageCircle, Send, CheckCircle } from "lucide-react";
 import "./Contact.css";
 
 type FormState = {
@@ -31,7 +30,7 @@ const Contact = () => {
   const [form, setForm] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [settings, setSettings] = useState<PublicSettings>({});
 
   useEffect(() => {
@@ -41,6 +40,7 @@ const Contact = () => {
   const update = (key: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setFeedback(null);
   };
 
   const validate = (): boolean => {
@@ -67,6 +67,7 @@ const Contact = () => {
     if (!validate()) return;
 
     setSubmitting(true);
+    setFeedback(null);
     try {
       const res = await submitContact({
         name: form.name.trim(),
@@ -87,15 +88,21 @@ const Contact = () => {
           );
           window.open(`https://wa.me/${digits}?text=${text}`, "_blank", "noopener,noreferrer");
         }
+        setFeedback(
+          "Your WhatsApp chat has been opened in a new tab. If it did not open, use the WhatsApp card on the right. A copy of your message was also saved so it can be answered here."
+        );
+      } else {
+        setFeedback(
+          "Your message has been sent to the email inbox. You will receive a reply by email. What happens next: the message is reviewed, a reply is sent to your email, and you can also use Live Chat to check replies at any time."
+        );
       }
 
       toast.success(res?.message || "Message sent. I'll get back to you shortly.");
       setForm(INITIAL);
-      setSubmitted(true);
-      setTimeout(() => setSubmitted(false), 5000);
     } catch (err: any) {
       const msg = err?.response?.data?.message || "Failed to send message";
       toast.error(msg);
+      setFeedback("Your message could not be sent. Please check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -183,7 +190,6 @@ const Contact = () => {
                 onClick={() => update("contactMethod", "email")}
                 disabled={submitting}
               >
-                <Mail size={14} />
                 Email
               </button>
               <button
@@ -194,7 +200,6 @@ const Contact = () => {
                 onClick={() => update("contactMethod", "whatsapp")}
                 disabled={submitting}
               >
-                <MessageCircle size={14} />
                 WhatsApp
               </button>
             </div>
@@ -217,36 +222,26 @@ const Contact = () => {
           <button
             type="submit"
             className="contact-submit-btn"
-            disabled={submitting || submitted}
+            disabled={submitting}
           >
-            {submitted ? (
-              <>
-                <CheckCircle size={15} />
-                Message Sent
-              </>
-            ) : submitting ? (
-              <>
-                <span className="contact-spin" />
-                Sending...
-              </>
-            ) : form.contactMethod === "whatsapp" ? (
-              <>
-                <MessageCircle size={15} />
-                Send via WhatsApp
-              </>
-            ) : (
-              <>
-                <Send size={15} />
-                Send Message
-              </>
-            )}
+            {submitting
+              ? "Sending..."
+              : form.contactMethod === "whatsapp"
+              ? "Send via WhatsApp"
+              : "Send Message"}
           </button>
+
+          {feedback && (
+            <div className="contact-feedback">
+              <strong>What happens next:</strong> {feedback}
+            </div>
+          )}
         </form>
 
         <aside className="contact-side">
           <div className="contact-info-card">
             <div className="contact-info-icon">
-              <Mail size={18} />
+              <span style={{ fontWeight: 800 }}>@</span>
             </div>
             <div className="contact-info-text">
               <span className="contact-info-label">Email</span>
@@ -262,7 +257,7 @@ const Contact = () => {
 
           <div className="contact-info-card">
             <div className="contact-info-icon">
-              <Phone size={18} />
+              <span style={{ fontWeight: 800 }}>#</span>
             </div>
             <div className="contact-info-text">
               <span className="contact-info-label">Phone</span>
@@ -278,7 +273,7 @@ const Contact = () => {
 
           <div className="contact-info-card">
             <div className="contact-info-icon">
-              <MessageCircle size={18} />
+              <span style={{ fontWeight: 800 }}>W</span>
             </div>
             <div className="contact-info-text">
               <span className="contact-info-label">WhatsApp</span>
@@ -303,7 +298,8 @@ const Contact = () => {
             <p>
               <strong>Response time:</strong> Usually within 24 hours. For urgent inquiries,
               WhatsApp is fastest. Or use the <strong>Live Chat</strong> button at the bottom
-              right.
+              right. Live Chat requires your email — a verification code is sent to confirm it
+              is you, and your previous chats are restored.
             </p>
           </div>
         </aside>

@@ -3,7 +3,8 @@ import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import {
   listChatUsersController,
   listChatUsersForVisitorController,
-  createVisitorSessionController,
+  requestVisitorOtpController,
+  verifyVisitorOtpController,
   getVisitorMeController,
   startConversationController,
   startVisitorConversationController,
@@ -20,7 +21,8 @@ import {
 
 const chatRouter = Router();
 
-chatRouter.post("/visitor/session", createVisitorSessionController);
+chatRouter.post("/visitor/request-code", requestVisitorOtpController);
+chatRouter.post("/visitor/verify-code", verifyVisitorOtpController);
 chatRouter.get("/visitor/me", getVisitorMeController);
 chatRouter.get("/visitor/admins", listChatUsersForVisitorController);
 chatRouter.get("/visitor/conversations", listVisitorConversationsController);

@@ -7,6 +7,8 @@ import {
   markMessageDeliveredService,
   markMessagesReadUpToService,
   getConversationByIdService,
+  notifyVisitorOfflineService,
+  notifyVisitorReplyService,
 } from "./chat.service.js";
 import db from "../Drizzle/db.js";
 import { registeredAdmins, visitors } from "../Drizzle/schema.js";
@@ -50,6 +52,9 @@ const persistLastSeen = async (role: SocketUser["role"], id: number) => {
     /* ignore */
   }
 };
+
+const displayName = (user: SocketUser) =>
+  user.username || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Admin";
 
 export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
   io = new Server(httpServer, {
@@ -144,14 +149,25 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
             messageId: message.id,
             deliveredAt: message.deliveredAt,
           });
+        } else {
+          if (user.role === "visitor") {
+            const recipientName =
+              peerType === "admin" && peerId === 0
+                ? `${process.env.SUPER_ADMIN_FIRST_NAME || "Super"} ${process.env.SUPER_ADMIN_LAST_NAME || "Admin"}`
+                : "Admin";
+            await notifyVisitorOfflineService(user.id, recipientName, message.body.slice(0, 200));
+          }
+        }
+
+        if (peerType === "visitor" && (user.role === "admin" || user.role === "super_admin")) {
+          await notifyVisitorReplyService(peerId, displayName(user), message.body.slice(0, 200));
         }
 
         emitToUser(peerType, peerId, "chat:new:notify", {
           conversationId: conv.id,
           senderId: user.id,
           senderRole: user.role,
-          senderName:
-            user.username || `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+          senderName: displayName(user),
           preview: message.body.slice(0, 120),
         });
 
