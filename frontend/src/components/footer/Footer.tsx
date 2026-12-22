@@ -24,7 +24,7 @@ const imageFor = (s: any) => s.platformIconCloudinaryUrl || s.platformIconUrl ||
 
 const Footer = () => {
   const [data, setData] = useState<AboutData | null>(null);
-  const [scrolled, setScrolled] = useState(false);
+  const [atBottom, setAtBottom] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -39,10 +39,21 @@ const Footer = () => {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const checkBottom = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop;
+      const viewport = window.innerHeight;
+      const fullHeight = doc.scrollHeight;
+      setAtBottom(scrollTop + viewport >= fullHeight - 40);
+    };
+
+    checkBottom();
+    window.addEventListener("scroll", checkBottom, { passive: true });
+    window.addEventListener("resize", checkBottom);
+    return () => {
+      window.removeEventListener("scroll", checkBottom);
+      window.removeEventListener("resize", checkBottom);
+    };
   }, []);
 
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
@@ -63,7 +74,7 @@ const Footer = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className={`footer ${scrolled ? "footer-scrolled" : ""}`} id="footer">
+    <footer className={`footer ${atBottom ? "footer-grey" : "footer-black"}`} id="footer">
       <div className="footer-inner">
         <div className="footer-top">
           <div className="footer-brand-col">
