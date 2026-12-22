@@ -1,18 +1,18 @@
 .lc-fab {
   position: fixed;
-  bottom: 22px;
-  right: 22px;
+  bottom: 18px;
+  right: 18px;
   z-index: 1200;
-  min-width: 62px;
-  height: 50px;
-  padding: 0 18px;
-  border-radius: 25px;
+  min-width: 54px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
   border: none;
   cursor: pointer;
   background: linear-gradient(135deg, #42e642 0%, #2a9b2a 100%);
   color: #000;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 11.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,14 +28,14 @@
 
 .lc-panel {
   position: fixed;
-  bottom: 84px;
-  right: 22px;
+  bottom: 74px;
+  right: 18px;
   z-index: 1200;
-  width: min(390px, calc(100vw - 28px));
-  height: min(580px, calc(100vh - 130px));
+  width: min(360px, calc(100vw - 24px));
+  height: min(540px, calc(100vh - 120px));
   background: #0a0a0a;
   border: 1px solid #262626;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -60,7 +60,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 11px 13px;
   background: linear-gradient(180deg, #111111 0%, #0c0c0c 100%);
   border-bottom: 1px solid #1a1a1a;
   flex-shrink: 0;
@@ -69,34 +69,34 @@
 .lc-head-left {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
 .lc-head-title {
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #42e642;
   letter-spacing: -0.2px;
 }
 
 .lc-head-user {
-  font-size: 11px;
+  font-size: 9.5px;
   color: #8a8a8a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 220px;
+  max-width: 200px;
 }
 
 .lc-logout {
   background: transparent;
   border: 1px solid #262626;
-  border-radius: 8px;
+  border-radius: 7px;
   color: #b8b8b8;
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 600;
-  padding: 5px 10px;
+  padding: 4px 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   flex-shrink: 0;
@@ -111,27 +111,27 @@
 
 .lc-logout-full {
   width: 100%;
-  padding: 9px 12px;
+  padding: 7px 10px;
 }
 
 .lc-start {
-  padding: 20px 18px;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .lc-start-text {
-  font-size: 12.5px;
+  font-size: 11px;
   color: #a0a0a0;
-  line-height: 1.65;
+  line-height: 1.6;
   margin: 0;
 }
 
 .lc-start-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 2px 0;
 }
 
@@ -140,10 +140,10 @@
   width: 100%;
   background: #0d0d0d;
   border: 1.5px solid #262626;
-  border-radius: 10px;
-  padding: 11px 13px;
+  border-radius: 9px;
+  padding: 9px 11px;
   color: #fff;
-  font-size: 13px;
+  font-size: 11.5px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -161,12 +161,12 @@
 
 .lc-start-btn {
   align-self: stretch;
-  padding: 11px 18px;
-  border-radius: 10px;
+  padding: 9px 14px;
+  border-radius: 9px;
   border: none;
   background: linear-gradient(135deg, #42e642, #2a9b2a);
   color: #000;
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -186,14 +186,16 @@
 .lc-list {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 12px 14px;
+  overflow-x: hidden;
+  padding: 8px 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  min-height: 0;
 }
 
 .lc-list::-webkit-scrollbar {
-  width: 5px;
+  width: 4px;
 }
 
 .lc-list::-webkit-scrollbar-thumb {
@@ -204,19 +206,19 @@
 .lc-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .lc-section-label {
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   color: #42e642;
-  padding: 4px 6px;
+  padding: 3px 5px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
   align-items: center;
 }
 
@@ -224,11 +226,11 @@
 .lc-admin {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 8px 10px;
   background: #0d0d0d;
   border: 1px solid #1a1a1a;
-  border-radius: 10px;
+  border-radius: 9px;
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -250,11 +252,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .lc-conv-name {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
@@ -263,7 +265,7 @@
 }
 
 .lc-conv-preview {
-  font-size: 11px;
+  font-size: 9.5px;
   color: #8a8a8a;
   white-space: nowrap;
   overflow: hidden;
@@ -271,7 +273,7 @@
 }
 
 .lc-status {
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
 }
 
@@ -284,13 +286,13 @@
 }
 
 .lc-badge {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
   background: #42e642;
   color: #000;
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -309,8 +311,8 @@
 .lc-chat-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 8px 12px;
   border-bottom: 1px solid #1a1a1a;
   background: #0c0c0c;
   flex-shrink: 0;
@@ -320,11 +322,11 @@
   background: #141414;
   border: 1px solid #262626;
   color: #b8b8b8;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 4px 8px;
+  border-radius: 7px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 10px;
   font-weight: 600;
   transition: all 0.2s ease;
 }
@@ -337,12 +339,12 @@
 .lc-chat-user {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
 .lc-chat-name {
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #fff;
 }
@@ -350,16 +352,17 @@
 .lc-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 12px;
+  overflow-x: hidden;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   background: #060606;
   min-height: 0;
 }
 
 .lc-messages::-webkit-scrollbar {
-  width: 5px;
+  width: 4px;
 }
 
 .lc-messages::-webkit-scrollbar-thumb {
@@ -368,21 +371,22 @@
 }
 
 .lc-empty {
-  font-size: 12px;
+  font-size: 10.5px;
   color: #6a6a6a;
   text-align: center;
-  padding: 20px 8px;
+  padding: 16px 6px;
 }
 
 .lc-msg {
   max-width: 82%;
-  padding: 9px 12px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  line-height: 1.5;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 11px;
+  line-height: 1.45;
   word-break: break-word;
   overflow-wrap: anywhere;
   animation: lcMsgIn 0.2s ease;
+  flex-shrink: 0;
 }
 
 @keyframes lcMsgIn {
@@ -420,22 +424,22 @@
 }
 
 .lc-msg-meta {
-  margin-top: 4px;
-  font-size: 9.5px;
+  margin-top: 3px;
+  font-size: 8.5px;
   opacity: 0.75;
   text-align: right;
 }
 
 .lc-typing {
-  font-size: 11px;
+  font-size: 9.5px;
   color: #8a8a8a;
   font-style: italic;
   padding: 2px 4px;
 }
 
 .lc-sent-notice {
-  padding: 7px 12px;
-  font-size: 11.5px;
+  padding: 6px 10px;
+  font-size: 10px;
   font-weight: 600;
   color: #42e642;
   background: rgba(66, 230, 66, 0.08);
@@ -448,8 +452,8 @@
 
 .lc-form {
   display: flex;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 8px 10px;
   border-top: 1px solid #1a1a1a;
   background: #0a0a0a;
   flex-shrink: 0;
@@ -459,10 +463,10 @@
   flex: 1;
   background: #101010;
   border: 1.5px solid #262626;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: 9px;
+  padding: 8px 10px;
   color: #fff;
-  font-size: 12.5px;
+  font-size: 11px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -474,15 +478,15 @@
 }
 
 .lc-form button {
-  min-width: 68px;
-  padding: 0 14px;
-  height: 40px;
-  border-radius: 10px;
+  min-width: 58px;
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 9px;
   border: none;
   background: #42e642;
   color: #000;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 11px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -504,18 +508,18 @@
 
 @media (max-width: 480px) {
   .lc-fab {
-    min-width: 56px;
-    height: 44px;
-    bottom: 16px;
-    right: 16px;
-    font-size: 12px;
+    min-width: 50px;
+    height: 40px;
+    bottom: 14px;
+    right: 14px;
+    font-size: 10.5px;
   }
 
   .lc-panel {
-    bottom: 68px;
-    right: 10px;
-    width: calc(100vw - 20px);
-    height: min(480px, calc(100vh - 100px));
-    border-radius: 16px;
+    bottom: 60px;
+    right: 8px;
+    width: calc(100vw - 16px);
+    height: min(460px, calc(100vh - 90px));
+    border-radius: 14px;
   }
 }
