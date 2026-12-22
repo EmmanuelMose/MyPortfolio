@@ -232,8 +232,12 @@ export const activityLogs = pgTable("activity_logs", {
 
 export const visitors = pgTable("visitors", {
   id: serial("id").primaryKey(),
-  username: varchar("username", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  username: varchar("username", { length: 255 }),
   visitorToken: varchar("visitor_token", { length: 255 }).notNull().unique(),
+  otpCode: varchar("otp_code", { length: 10 }),
+  otpExpiresAt: timestamp("otp_expires_at"),
+  otpVerifiedAt: timestamp("otp_verified_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   lastSeenAt: timestamp("last_seen_at"),
 });
