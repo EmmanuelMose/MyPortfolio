@@ -78,11 +78,18 @@ const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
 const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 
-export const listChattableUsersService = async (): Promise<ChatParticipant[]> => {
+export const listChattableUsersService = async (requesterId: number, requesterRole: string): Promise<ChatParticipant[]> => {
   const admins = await db.query.registeredAdmins.findMany({
     where: eq(registeredAdmins.isActive, true),
   });
-  return [superAdminParticipant(), ...admins.map(adminToParticipant)];
+
+  const all: ChatParticipant[] = [superAdminParticipant(), ...admins.map(adminToParticipant)];
+
+  return all.filter((u) => {
+    if (requesterRole === "super_admin" && u.id === 0) return false;
+    if (requesterRole === "admin" && u.role === "admin" && u.id === requesterId) return false;
+    return true;
+  });
 };
 
 export const listChattableUsersForVisitorService = async () => {
@@ -231,6 +238,10 @@ export const getOrCreateConversationService = async (
   otherType: ParticipantType
 ) => {
   if (userId === otherId && userType === otherType) {
+    throw new Error("You cannot start a conversation with yourself");
+  }
+
+  if (userType === "admin" && otherType === "admin" && userId === 0 && otherId === 0) {
     throw new Error("You cannot start a conversation with yourself");
   }
 
@@ -449,9 +460,29 @@ export const listVisitorConversationsService = async (visitorId: number) => {
   );
 };
 
-export const listAllAdminConversationsService = async () => {
+export const listAllAdminConversationsService = async (
+  requesterId: number,
+  requesterRole: "super_admin" | "admin"
+) => {
+  const where =
+    requesterRole === "super_admin"
+      ? isNull(conversations.deletedAt)
+      : and(
+          or(
+            and(
+              eq(conversations.participantAType, "admin"),
+              eq(conversations.participantAId, requesterId)
+            ),
+            and(
+              eq(conversations.participantBType, "admin"),
+              eq(conversations.participantBId, requesterId)
+            )
+          ),
+          isNull(conversations.deletedAt)
+        );
+
   const rows = await db.query.conversations.findMany({
-    where: isNull(conversations.deletedAt),
+    where,
     orderBy: desc(conversations.lastMessageAt),
   });
 
@@ -567,67 +598,6 @@ export const saveMessageService = async (
     .where(eq(conversations.id, conversationId));
 
   return message;
-};
-
-export const notifyVisitorOfflineService = async (
-  visitorId: number,
-  adminName: string,
-  messagePreview: string
-) => {
-  try {
-    const visitor = await db.query.visitors.findFirst({
-      where: eq(visitors.id, visitorId),
-    });
-    if (!visitor?.email) return;
-
-    const html = `
-      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
-        <h2 style="color:#0f9d58;margin:0 0 12px;">Your message was received</h2>
-        <p style="color:#475569;line-height:1.6;">Hello,</p>
-        <p style="color:#475569;line-height:1.6;">You sent a live chat message to <strong>${adminName}</strong>, but no one is online right now. Your message has been stored and the reply will be sent later.</p>
-        <p style="color:#475569;line-height:1.6;">Message: <em>${messagePreview}</em></p>
-        <p style="color:#94a3b8;font-size:12px;margin-top:18px;">When the reply is sent, you will receive another email telling you to log in to check.</p>
-      </div>
-    `;
-
-    await sendEmail(
-      visitor.email,
-      "Live Chat: No one is online — your message will be answered later",
-      `Your message to ${adminName} was stored. The reply will be sent later.`,
-      html
-    );
-  } catch {
-  }
-};
-
-export const notifyVisitorReplyService = async (
-  visitorId: number,
-  senderName: string,
-  messagePreview: string
-) => {
-  try {
-    const visitor = await db.query.visitors.findFirst({
-      where: eq(visitors.id, visitorId),
-    });
-    if (!visitor?.email) return;
-
-    const html = `
-      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">
-        <h2 style="color:#0f9d58;margin:0 0 12px;">You have a new reply</h2>
-        <p style="color:#475569;line-height:1.6;">Hello,</p>
-        <p style="color:#475569;line-height:1.6;"><strong>${senderName}</strong> has replied to your live chat message. Log in to the live chat to read and continue the conversation.</p>
-        <p style="color:#475569;line-height:1.6;">Reply preview: <em>${messagePreview}</em></p>
-      </div>
-    `;
-
-    await sendEmail(
-      visitor.email,
-      "Live Chat: A reply has been sent — log in to check",
-      `${senderName} replied to your live chat message. Log in to check.`,
-      html
-    );
-  } catch {
-  }
 };
 
 export const editMessageService = async (

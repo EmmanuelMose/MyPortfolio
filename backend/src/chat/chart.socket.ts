@@ -7,8 +7,6 @@ import {
   markMessageDeliveredService,
   markMessagesReadUpToService,
   getConversationByIdService,
-  notifyVisitorOfflineService,
-  notifyVisitorReplyService,
 } from "./chat.service.js";
 import db from "../Drizzle/db.js";
 import { registeredAdmins, visitors } from "../Drizzle/schema.js";
@@ -121,6 +119,8 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
         if (isNaN(toUserId) || toUserId < 0) return ack?.({ ok: false, error: "Invalid recipient" });
         if (toUserId === user.id && toUserType === participantType(user.role))
           return ack?.({ ok: false, error: "Cannot message yourself" });
+        if (user.role === "super_admin" && toUserType === "admin" && toUserId === 0)
+          return ack?.({ ok: false, error: "Cannot message yourself" });
         if (!body.trim()) return ack?.({ ok: false, error: "Message is empty" });
         if (body.length > 5000) return ack?.({ ok: false, error: "Message too long" });
 
@@ -155,22 +155,6 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
             messageId: message.id,
             deliveredAt: message.deliveredAt,
           });
-        } else if (!peerOnline) {
-          if (user.role === "visitor") {
-            const recipientName =
-              peerType === "admin" && peerId === 0
-                ? `${process.env.SUPER_ADMIN_FIRST_NAME || "Super"} ${process.env.SUPER_ADMIN_LAST_NAME || "Admin"}`
-                : "Admin";
-            await notifyVisitorOfflineService(user.id, recipientName, message.body.slice(0, 200));
-          }
-        }
-
-        if (
-          peerType === "visitor" &&
-          (user.role === "admin" || user.role === "super_admin") &&
-          !isOnline("visitor", peerId)
-        ) {
-          await notifyVisitorReplyService(peerId, displayName(user), message.body.slice(0, 200));
         }
 
         emitToUser(peerType, peerId, "chat:new:notify", {
@@ -255,6 +239,7 @@ export const initChatSocket = (httpServer: any, allowedOrigins: string[]) => {
       const isTyping = !!payload?.isTyping;
       if (isNaN(toUserId) || isNaN(conversationId)) return;
       if (toUserId === user.id && toUserType === participantType(user.role)) return;
+      if (user.role === "super_admin" && toUserType === "admin" && toUserId === 0) return;
       emitToUser(toUserType, toUserId, "chat:typing", {
         fromUserId: user.id,
         fromRole: user.role,

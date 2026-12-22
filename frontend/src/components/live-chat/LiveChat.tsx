@@ -396,7 +396,7 @@ const LiveChat = () => {
           setSentNotice(
             res?.delivered
               ? "Message sent and delivered."
-              : "Message sent. The admin is offline and will reply later — you will be notified by email."
+              : "Message sent. Reply will be sent as soon as possible."
           );
         } else {
           setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -562,7 +562,9 @@ const LiveChat = () => {
                 <div className="lc-chat-user">
                   <span className="lc-chat-name">{adminName(activePeer)}</span>
                   <span className={`lc-status ${peerOnline ? "lc-online" : "lc-offline"}`}>
-                    {peerOnline ? "Online" : "Offline — reply will be sent later"}
+                    {peerOnline
+                      ? "Online"
+                      : "Offline — reply will be sent as soon as possible"}
                   </span>
                 </div>
               </div>
@@ -650,7 +652,7 @@ const LiveChat = () => {
                   <span className={anyAdminOnline ? "lc-online" : "lc-offline"}>
                     {anyAdminOnline
                       ? "— some admins are online"
-                      : "— no admins online, leave a message and you will get an email update"}
+                      : "— no admins online, leave a message and reply will be sent as soon as possible"}
                   </span>
                 </div>
                 {sortedAdmins.map((a) => (

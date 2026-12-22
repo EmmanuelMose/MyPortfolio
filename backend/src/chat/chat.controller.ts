@@ -49,9 +49,8 @@ const requireVisitor = async (req: VisitorRequest) => {
 
 export const listChatUsersController = async (req: AuthRequest, res: Response) => {
   try {
-    const users = await listChattableUsersService();
-    const me = req.user!.id;
-    res.json({ success: true, data: users.filter((u) => u.id !== me) });
+    const users = await listChattableUsersService(req.user!.id, req.user!.role);
+    res.json({ success: true, data: users });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Failed to load users" });
   }
@@ -133,6 +132,12 @@ export const startConversationController = async (req: AuthRequest, res: Respons
     if (otherId === null) {
       return res.status(400).json({ success: false, message: "Invalid user ID" });
     }
+    if (req.user!.id === otherId && req.user!.role !== "super_admin") {
+      return res.status(400).json({ success: false, message: "You cannot start a conversation with yourself" });
+    }
+    if (req.user!.role === "super_admin" && otherId === 0) {
+      return res.status(400).json({ success: false, message: "You cannot start a conversation with yourself" });
+    }
     const conv = await getOrCreateConversationService(req.user!.id, "admin", otherId, "admin");
     res.json({ success: true, data: conv });
   } catch (error: any) {
@@ -179,12 +184,12 @@ export const listVisitorConversationsController = async (
   }
 };
 
-export const listAllAdminConversationsController = async (_req: AuthRequest, res: Response) => {
+export const listAllAdminConversationsController = async (req: AuthRequest, res: Response) => {
   try {
-    const convs = await listAllAdminConversationsService();
+    const convs = await listAllAdminConversationsService(req.user!.id, req.user!.role);
     res.json({ success: true, data: convs });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message || "Failed to load admin conversations" });
+    res.status(400).json({ success: false, message: error.message || "Failed to load conversations" });
   }
 };
 
