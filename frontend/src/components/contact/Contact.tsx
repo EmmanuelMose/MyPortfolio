@@ -77,14 +77,13 @@ const Contact = () => {
       });
 
       if (form.contactMethod === "whatsapp") {
-        const rawNumber =
-          settings.superAdminPhoneNumber ||
-          settings.superAdminWhatsapp ||
-          "";
+        const rawNumber = settings.superAdminPhoneNumber || settings.superAdminWhatsapp || "";
         const digits = rawNumber.replace(/[^\d]/g, "");
         if (digits) {
           const text = encodeURIComponent(
-            `Hi Emmanuel, I'm ${form.name.trim()} (${form.email.trim().toLowerCase()}). ${form.message.trim()}`
+            `Hi Emmanuel, I'm ${form.name.trim()} (${form.email
+              .trim()
+              .toLowerCase()}). ${form.message.trim()}`
           );
           window.open(`https://wa.me/${digits}?text=${text}`, "_blank", "noopener,noreferrer");
         }
@@ -116,9 +115,7 @@ const Contact = () => {
     "";
 
   const phoneTarget =
-    settings.contactPhone ||
-    (import.meta.env.VITE_CONTACT_PHONE as string | undefined) ||
-    "";
+    settings.contactPhone || (import.meta.env.VITE_CONTACT_PHONE as string | undefined) || "";
 
   return (
     <section className="contact-section" id="contact">
@@ -305,7 +302,8 @@ const Contact = () => {
           <div className="contact-tip">
             <p>
               <strong>Response time:</strong> Usually within 24 hours. For urgent inquiries,
-              WhatsApp is fastest. Or use the <strong>Live Chat</strong> button at the bottom right.
+              WhatsApp is fastest. Or use the <strong>Live Chat</strong> button at the bottom
+              right.
             </p>
           </div>
         </aside>
