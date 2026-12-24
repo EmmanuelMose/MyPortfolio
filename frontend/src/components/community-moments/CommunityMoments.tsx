@@ -49,7 +49,7 @@ const CommunityMoments = () => {
     return (
       <section className="cm-section" id="community-moments">
         <div className="cm-header">
-          <h2>Community Moments</h2>
+          <h2>Memories And Spirits</h2>
         </div>
         <div className="cm-loading">Loading community moments...</div>
       </section>

@@ -112,7 +112,8 @@ const Navbar = () => {
             className="navbar-brand"
             onClick={(e) => handleLinkClick(e, "Home", "#about")}
           >
-            <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
+            <span className="navbar-brand-emmanuel">EmmanuelGuru</span>
+            <span className="navbar-brand-portfolio">Portfolio</span>
           </a>
 
           <nav className="navbar-nav">
@@ -173,7 +174,7 @@ const Navbar = () => {
               aria-label="Open menu"
               aria-expanded={mobileOpen}
             >
-              <Menu size={20} strokeWidth={2.5} />
+              <Menu size={18} strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -205,7 +206,8 @@ const Navbar = () => {
             className="navbar-brand"
             onClick={(e) => handleLinkClick(e, "Home", "#about")}
           >
-            <span className="navbar-brand-text">Emmanuel Guru Portfolio</span>
+            <span className="navbar-brand-emmanuel">EmmanuelGuru</span>
+            <span className="navbar-brand-portfolio">Portfolio</span>
           </a>
           <button
             type="button"
@@ -213,7 +215,7 @@ const Navbar = () => {
             onClick={closeMobile}
             aria-label="Close menu"
           >
-            <X size={20} strokeWidth={2.5} />
+            <X size={18} strokeWidth={2.5} />
           </button>
         </div>
 
