@@ -51,6 +51,7 @@ const Education = () => {
   const [resumeLoading, setResumeLoading] = useState(true);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [previewEdu, setPreviewEdu] = useState<EducationItem | null>(null);
+  const [expandedDesc, setExpandedDesc] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -102,6 +103,15 @@ const Education = () => {
     const url = getResumeViewUrl();
     const hash = "#toolbar=0&navpanes=0&scrollbar=0";
     window.open(`${url}${hash}`, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleDesc = (id: number) => {
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   if (loading) {
@@ -161,6 +171,9 @@ const Education = () => {
               {visibleEducation.map((edu, index) => {
                 const period = formatPeriod(edu.startDate, edu.endDate);
                 const image = edu.imageCloudinaryUrl || edu.imageUrl || "";
+                const desc = edu.description || "";
+                const isLong = desc.length > 120;
+                const isExpanded = expandedDesc.has(edu.id);
 
                 return (
                   <div
@@ -175,7 +188,7 @@ const Education = () => {
                     <div className="edu-card">
                       <div className="edu-card-head">
                         <div className="edu-icon-wrap">
-                          <GraduationCap size={16} />
+                          <GraduationCap size={14} />
                         </div>
 
                         <div className="edu-title-block">
@@ -200,7 +213,7 @@ const Education = () => {
                               aria-label={`Expand ${edu.institutionName}`}
                               title="Expand image"
                             >
-                              <Maximize2 size={15} />
+                              <Maximize2 size={13} />
                             </button>
                           </div>
                         )}
@@ -208,8 +221,25 @@ const Education = () => {
 
                       {period && <div className="edu-period">{period}</div>}
 
-                      {edu.description && (
-                        <p className="edu-desc">{edu.description}</p>
+                      {desc && (
+                        <>
+                          <p
+                            className={`edu-desc ${
+                              isLong && !isExpanded ? "edu-desc-clamped" : ""
+                            }`}
+                          >
+                            {desc}
+                          </p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              className="edu-desc-toggle"
+                              onClick={() => toggleDesc(edu.id)}
+                            >
+                              {isExpanded ? "Show Less" : "Read More"}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -263,7 +293,7 @@ const Education = () => {
                   className="edu-lightbox-open"
                   title="Open in new tab"
                 >
-                  <ExternalLink size={15} />
+                  <ExternalLink size={14} />
                 </a>
                 <button
                   type="button"
@@ -271,7 +301,7 @@ const Education = () => {
                   onClick={() => setPreviewEdu(null)}
                   aria-label="Close preview"
                 >
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
