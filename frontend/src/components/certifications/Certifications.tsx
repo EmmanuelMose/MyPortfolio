@@ -22,6 +22,7 @@ const Certifications = () => {
   const [resumeLoading, setResumeLoading] = useState(true);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [previewCert, setPreviewCert] = useState<Certification | null>(null);
+  const [expandedDesc, setExpandedDesc] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -77,6 +78,15 @@ const Certifications = () => {
   };
 
   const isPdfUrl = (url: string) => /\.pdf(\?.*)?$/i.test(url);
+
+  const toggleDesc = (id: number) => {
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   if (loading) {
     return (
@@ -134,6 +144,9 @@ const Certifications = () => {
             <div className="certs-grid">
               {visibleCerts.map((cert, index) => {
                 const image = cert.imageCloudinaryUrl || cert.imageUrl || "";
+                const desc = cert.description || "";
+                const isLong = desc.length > 120;
+                const isExpanded = expandedDesc.has(cert.id);
 
                 return (
                   <div
@@ -169,8 +182,25 @@ const Certifications = () => {
 
                       <h3 className="cert-title">{cert.title}</h3>
 
-                      {cert.description && (
-                        <p className="cert-desc">{cert.description}</p>
+                      {desc && (
+                        <>
+                          <p
+                            className={`cert-desc ${
+                              isLong && !isExpanded ? "cert-desc-clamped" : ""
+                            }`}
+                          >
+                            {desc}
+                          </p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              className="cert-desc-toggle"
+                              onClick={() => toggleDesc(cert.id)}
+                            >
+                              {isExpanded ? "Show Less" : "Read More"}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
