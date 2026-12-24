@@ -50,6 +50,7 @@ const Experience = () => {
   const [resume, setResume] = useState<ResumeRecord | null>(null);
   const [resumeLoading, setResumeLoading] = useState(true);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
+  const [expandedDesc, setExpandedDesc] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -84,6 +85,15 @@ const Experience = () => {
     const url = getResumeViewUrl();
     const hash = "#toolbar=0&navpanes=0&scrollbar=0";
     window.open(`${url}${hash}`, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleDesc = (id: number) => {
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   if (loading) {
@@ -142,6 +152,9 @@ const Experience = () => {
             <div className="exp-timeline">
               {visibleExperiences.map((exp, index) => {
                 const period = formatPeriod(exp.startDate, exp.endDate);
+                const desc = exp.description || "";
+                const isLong = desc.length > 120;
+                const isExpanded = expandedDesc.has(exp.id);
 
                 return (
                   <div
@@ -156,7 +169,7 @@ const Experience = () => {
                     <div className="exp-card">
                       <div className="exp-card-head">
                         <div className="exp-icon-wrap">
-                          <Briefcase size={16} />
+                          <Briefcase size={14} />
                         </div>
                         <div className="exp-title-block">
                           <h3 className="exp-role">{exp.roleTitle}</h3>
@@ -166,8 +179,25 @@ const Experience = () => {
 
                       {period && <div className="exp-period">{period}</div>}
 
-                      {exp.description && (
-                        <p className="exp-desc">{exp.description}</p>
+                      {desc && (
+                        <>
+                          <p
+                            className={`exp-desc ${
+                              isLong && !isExpanded ? "exp-desc-clamped" : ""
+                            }`}
+                          >
+                            {desc}
+                          </p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              className="exp-desc-toggle"
+                              onClick={() => toggleDesc(exp.id)}
+                            >
+                              {isExpanded ? "Show Less" : "Read More"}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>

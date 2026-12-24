@@ -1,7 +1,7 @@
 .exp-section {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
   width: 100%;
   max-width: 100%;
   min-height: auto;
@@ -18,20 +18,20 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 5px;
   width: 100%;
   text-align: left;
 }
 
 .exp-header h2 {
-  font-size: clamp(22px, 2.2vw, 30px);
+  font-size: clamp(17px, 1.8vw, 22px);
   font-weight: 700;
   color: #fff;
   margin: 0;
   position: relative;
   display: inline-block;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
 }
 
 .exp-header h2::after {
@@ -40,7 +40,7 @@
   left: 0;
   bottom: -5px;
   width: 60%;
-  height: 3px;
+  height: 2.5px;
   background: linear-gradient(90deg, #42e642, transparent);
   border-radius: 2px;
   transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -51,17 +51,17 @@
 }
 
 .exp-header p {
-  font-size: clamp(13px, 1.3vw, 14.5px);
+  font-size: clamp(11px, 1.05vw, 12px);
   color: #a0a0a0;
   margin: 6px 0 0 0;
-  max-width: 520px;
+  max-width: 480px;
   line-height: 1.55;
   text-align: left;
 }
 
 .exp-resume {
   width: 100%;
-  padding: 16px 22px;
+  padding: 13px 18px;
   background: linear-gradient(90deg, rgba(66, 230, 66, 0.06) 0%, rgba(12, 12, 12, 0.9) 45%);
   border: 1px solid #1e1e1e;
   border-left: 3px solid #42e642;
@@ -76,9 +76,9 @@
 }
 
 .exp-resume-text {
-  font-size: 13.5px;
+  font-size: 11.5px;
   color: #b8b8b8;
-  line-height: 1.85;
+  line-height: 1.8;
   margin: 0;
   text-align: left;
 }
@@ -94,8 +94,8 @@
   cursor: pointer;
   font-family: inherit;
   text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
   transition: color 0.25s ease, text-shadow 0.25s ease, letter-spacing 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -110,18 +110,18 @@
 .exp-timeline {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   width: 100%;
   margin-top: 4px;
   position: relative;
-  padding-left: 28px;
+  padding-left: 26px;
   box-sizing: border-box;
 }
 
 .exp-timeline::before {
   content: "";
   position: absolute;
-  left: 7px;
+  left: 6px;
   top: 10px;
   bottom: 10px;
   width: 2px;
@@ -150,10 +150,10 @@
 
 .exp-marker {
   position: absolute;
-  left: -28px;
-  top: 22px;
-  width: 16px;
-  height: 16px;
+  left: -26px;
+  top: 20px;
+  width: 14px;
+  height: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -161,8 +161,8 @@
 }
 
 .exp-dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #000;
   border: 2px solid #42e642;
@@ -180,8 +180,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px 18px;
+  gap: 6px;
+  padding: 13px 15px 15px;
   background: linear-gradient(180deg, #0c0c0c 0%, #060606 100%);
   border: 1px solid #1e1e1e;
   border-radius: 12px;
@@ -219,16 +219,16 @@
 .exp-card-head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
 }
 
 .exp-icon-wrap {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: linear-gradient(135deg, rgba(66, 230, 66, 0.12), rgba(66, 155, 66, 0.05));
   border: 1px solid rgba(66, 230, 66, 0.22);
   color: #42e642;
@@ -245,13 +245,13 @@
 .exp-title-block {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
 
 .exp-role {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   color: #ffffff;
   margin: 0;
@@ -267,7 +267,7 @@
 }
 
 .exp-company {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #42e642;
   line-height: 1.4;
@@ -277,12 +277,12 @@
 }
 
 .exp-period {
-  font-size: 11.5px;
+  font-size: 10px;
   font-weight: 600;
   color: #b8b8b8;
   background: rgba(20, 20, 20, 0.8);
   border: 1px solid #262626;
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 6px;
   display: inline-block;
   align-self: flex-start;
@@ -297,15 +297,46 @@
 }
 
 .exp-desc {
-  font-size: 12.5px;
+  font-size: 11px;
   color: #a0a0a0;
   line-height: 1.6;
-  margin: 4px 0 0 0;
+  margin: 3px 0 0 0;
   text-align: left;
   word-break: break-word;
   overflow-wrap: anywhere;
   white-space: pre-line;
   transition: color 0.3s ease;
+}
+
+.exp-desc-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.exp-desc-toggle {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-top: 2px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #42e642;
+  cursor: pointer;
+  letter-spacing: 0.2px;
+  transition: color 0.2s ease, text-shadow 0.2s ease, letter-spacing 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-desc-toggle:hover,
+.exp-desc-toggle:active {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(66, 230, 66, 0.7);
+  letter-spacing: 0.3px;
 }
 
 .exp-card:hover .exp-desc {
@@ -320,12 +351,12 @@
 }
 
 .exp-more-btn {
-  padding: 10px 26px;
+  padding: 8px 22px;
   border-radius: 30px;
   background: transparent;
   border: 1.5px solid #42e642;
   color: #42e642;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -349,8 +380,8 @@
   width: 100%;
   text-align: center;
   color: #a0a0a0;
-  font-size: 14px;
-  padding: 40px 20px;
+  font-size: 12px;
+  padding: 36px 20px;
   border: 1px dashed #262626;
   border-radius: 12px;
   background: #080808;
@@ -369,12 +400,16 @@
   }
 
   .exp-header h2 {
-    font-size: 22px;
+    font-size: 17px;
+  }
+
+  .exp-header p {
+    font-size: 11px;
   }
 
   .exp-timeline {
     padding-left: 22px;
-    gap: 16px;
+    gap: 14px;
   }
 
   .exp-timeline::before {
@@ -383,75 +418,38 @@
 
   .exp-marker {
     left: -22px;
-    top: 20px;
+    top: 18px;
   }
 
   .exp-card {
-    padding: 14px 15px 16px;
-  }
-
-  .exp-role {
-    font-size: 15px;
-  }
-
-  .exp-resume {
-    padding: 14px 16px;
-  }
-
-  .exp-resume-text {
-    font-size: 13px;
-    line-height: 1.8;
-  }
-}
-
-@media (max-width: 480px) {
-  .exp-section {
-    padding: 12px 10px 35px 10px;
-    gap: 16px;
-  }
-
-  .exp-header {
-    padding: 0 6px;
-  }
-
-  .exp-header h2 {
-    font-size: 21px;
-  }
-
-  .exp-header p {
-    font-size: 13px;
-  }
-
-  .exp-card {
-    padding: 13px 14px;
-    gap: 7px;
-  }
-
-  .exp-card-head {
-    gap: 10px;
+    padding: 12px 13px 14px;
+    gap: 5px;
   }
 
   .exp-icon-wrap {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
 
   .exp-role {
-    font-size: 14px;
+    font-size: 12.5px;
   }
 
   .exp-company {
-    font-size: 12px;
+    font-size: 10.5px;
+  }
+
+  .exp-period {
+    font-size: 9.5px;
+    padding: 3px 7px;
   }
 
   .exp-desc {
-    font-size: 12px;
+    font-size: 10.5px;
   }
 
-  .exp-more-btn {
-    width: 100%;
-    max-width: 260px;
-    padding: 10px 20px;
+  .exp-desc-toggle {
+    font-size: 10px;
   }
 
   .exp-resume {
@@ -459,8 +457,115 @@
   }
 
   .exp-resume-text {
-    font-size: 12.5px;
+    font-size: 11px;
     line-height: 1.75;
+  }
+
+  .exp-more-btn {
+    font-size: 10.5px;
+    padding: 7px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .exp-section {
+    padding: 12px 10px 35px 10px;
+    gap: 14px;
+  }
+
+  .exp-header {
+    padding: 0 6px;
+  }
+
+  .exp-header h2 {
+    font-size: 16px;
+  }
+
+  .exp-header p {
+    font-size: 10.5px;
+  }
+
+  .exp-timeline {
+    padding-left: 20px;
+    gap: 12px;
+  }
+
+  .exp-timeline::before {
+    left: 4px;
+  }
+
+  .exp-marker {
+    left: -20px;
+    top: 16px;
+  }
+
+  .exp-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .exp-card {
+    padding: 11px 12px 13px;
+  }
+
+  .exp-card-head {
+    gap: 9px;
+  }
+
+  .exp-icon-wrap {
+    width: 28px;
+    height: 28px;
+  }
+
+  .exp-role {
+    font-size: 12px;
+  }
+
+  .exp-company {
+    font-size: 10px;
+  }
+
+  .exp-period {
+    font-size: 9px;
+    padding: 2.5px 6px;
+  }
+
+  .exp-desc {
+    font-size: 10px;
+  }
+
+  .exp-desc-toggle {
+    font-size: 9.5px;
+  }
+
+  .exp-more-btn {
+    width: 100%;
+    max-width: 240px;
+    padding: 8px 18px;
+    font-size: 10px;
+  }
+
+  .exp-resume {
+    padding: 11px 12px;
+  }
+
+  .exp-resume-text {
+    font-size: 10.5px;
+    line-height: 1.7;
+  }
+}
+
+@media (max-width: 360px) {
+  .exp-header h2 {
+    font-size: 15px;
+  }
+
+  .exp-role {
+    font-size: 11.5px;
+  }
+
+  .exp-desc {
+    font-size: 9.5px;
   }
 }
 
