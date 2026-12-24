@@ -57,6 +57,13 @@
       "when": 1797951921324,
       "tag": "0007_confused_umar",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798146639513,
+      "tag": "0008_redundant_ghost_rider",
+      "breakpoints": true
     }
   ]
 }

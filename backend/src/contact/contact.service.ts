@@ -1,6 +1,12 @@
 import db from "../Drizzle/db.js";
-import { contact, contactMessages, activityLogs, setting } from "../Drizzle/schema.js";
-import { eq, asc, desc } from "drizzle-orm";
+import {
+  contact,
+  contactMessages,
+  activityLogs,
+  setting,
+  emailThreadMap,
+} from "../Drizzle/schema.js";
+import { eq, asc, desc, and } from "drizzle-orm";
 import { sendEmail } from "../mailer/mailer.js";
 
 const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
@@ -26,7 +32,7 @@ const emailShell = (title: string, subtitle: string, bodyHtml: string) => `
           <tr>
             <td style="background:#f8fafc;padding:24px 32px;border-top:1px solid #e5e7eb;text-align:center;">
               <p style="margin:0;color:#64748b;font-size:12px;line-height:1.5;">Emmanuel Guru Portfolio</p>
-              <p style="margin:6px 0 0;color:#94a3b8;font-size:11px;">This is an automated message. Please do not reply directly to this email.</p>
+              <p style="margin:6px 0 0;color:#94a3b8;font-size:11px;">You can reply directly to this email to continue the conversation.</p>
             </td>
           </tr>
         </table>
@@ -264,18 +270,29 @@ export const replyToContactService = async (
 
   const subject = data.subject || `Re: Your message to Emmanuel Guru`;
 
+  const latestMapped = await db.query.emailThreadMap.findFirst({
+    where: eq(emailThreadMap.contactId, contactId),
+    orderBy: desc(emailThreadMap.createdAt),
+  });
+  const inReplyTo = latestMapped?.messageId;
+  const references = latestMapped?.messageId;
+
   const html = emailShell(
     "Reply from Emmanuel Guru",
     "You have a new reply",
     `
       <p style="margin:0 0 16px;">Hi <strong style="color:#0f9d58;">${parent.name}</strong>,</p>
       <div style="background:#f8fafc;border-left:4px solid #0f9d58;border-radius:10px;padding:20px 24px;margin:20px 0;white-space:pre-line;color:#1f2937;font-size:14px;line-height:1.7;">${data.body}</div>
-      <p style="margin:16px 0 0;color:#94a3b8;font-size:12px;">You are receiving this because you contacted Emmanuel Guru's portfolio.</p>
+      <p style="margin:16px 0 0;color:#94a3b8;font-size:12px;">You can reply directly to this email — your reply will appear in the conversation thread.</p>
     `
   );
 
+  let sent: { messageId: string };
   try {
-    await sendEmail(parent.email, subject, data.body, html);
+    sent = await sendEmail(parent.email, subject, data.body, html, {
+      inReplyTo,
+      references,
+    });
   } catch {
     throw new Error("Failed to send email. Please try again.");
   }
@@ -292,8 +309,17 @@ export const replyToContactService = async (
       body: data.body,
       deliveryStatus: "sent",
       sentByAdminId: adminId === 0 ? null : adminId,
+      externalId: sent.messageId,
     })
     .returning();
+
+  await db
+    .insert(emailThreadMap)
+    .values({
+      messageId: sent.messageId,
+      contactId,
+    })
+    .onConflictDoNothing();
 
   await db.insert(activityLogs).values({
     userType: adminId === 0 ? "super_admin" : "admin",
@@ -364,4 +390,75 @@ export const deleteContactMessageService = async (
   });
 
   return { deleted: true };
+};
+
+export const processInboundEmailService = async (input: {
+  fromAddress: string;
+  toAddress: string;
+  subject: string;
+  body: string;
+  inReplyTo?: string;
+  references?: string[];
+}) => {
+  let matchedContactId: number | null = null;
+
+  if (input.inReplyTo) {
+    const row = await db.query.emailThreadMap.findFirst({
+      where: eq(emailThreadMap.messageId, input.inReplyTo),
+    });
+    if (row) matchedContactId = row.contactId;
+  }
+
+  if (!matchedContactId && input.references && input.references.length > 0) {
+    for (const ref of [...input.references].reverse()) {
+      const row = await db.query.emailThreadMap.findFirst({
+        where: eq(emailThreadMap.messageId, ref),
+      });
+      if (row) {
+        matchedContactId = row.contactId;
+        break;
+      }
+    }
+  }
+
+  if (!matchedContactId) {
+    const parent = await db.query.contact.findFirst({
+      where: and(
+        eq(contact.email, input.fromAddress.toLowerCase()),
+        eq(contact.status, "pending")
+      ),
+      orderBy: desc(contact.createdAt),
+    });
+    if (parent) matchedContactId = parent.id;
+  }
+
+  if (!matchedContactId) {
+    console.warn(`Inbound email could not be matched to a contact: ${input.fromAddress}`);
+    return null;
+  }
+
+  const [inserted] = await db
+    .insert(contactMessages)
+    .values({
+      contactId: matchedContactId,
+      direction: "inbound",
+      channel: "email",
+      fromAddress: input.fromAddress,
+      toAddress: input.toAddress,
+      subject: input.subject || null,
+      body: input.body,
+      deliveryStatus: "received",
+      sentByAdminId: null,
+    })
+    .returning();
+
+  await db.insert(activityLogs).values({
+    userType: "visitor",
+    userIdentifier: input.fromAddress,
+    actionType: "INBOUND_EMAIL_REPLY",
+    actionDetails: `Inbound email reply added to contact #${matchedContactId}`,
+    ipAddress: "imap",
+  });
+
+  return inserted;
 };

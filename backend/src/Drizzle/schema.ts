@@ -131,6 +131,15 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const emailThreadMap = pgTable("email_thread_map", {
+  id: serial("id").primaryKey(),
+  messageId: varchar("message_id", { length: 255 }).notNull().unique(),
+  contactId: integer("contact_id")
+    .notNull()
+    .references(() => contact.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const setting = pgTable("setting", {
   id: serial("id").primaryKey(),
   settingKey: varchar("setting_key", { length: 255 }).notNull().unique(),

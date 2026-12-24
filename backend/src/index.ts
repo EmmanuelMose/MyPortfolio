@@ -23,6 +23,7 @@ import downloadRequestsRouter from "./download-requests/download-requests.router
 import activityLogsRouter from "./activity-logs/activity-logs.router.js";
 import adminsRouter from "./admins/admins.router.js";
 import chatRouter from "./chat/chat.router.js";
+import { startEmailListener, stopEmailListener } from "./contact/email.listener.js";
 
 const initializeApp = () => {
   const app = express();
@@ -97,5 +98,19 @@ const initializeApp = () => {
 };
 
 const app: express.Express = initializeApp();
+
+startEmailListener().catch((err) => {
+  console.error("Email listener startup error:", err);
+});
+
+process.on("SIGTERM", async () => {
+  await stopEmailListener();
+  process.exit(0);
+});
+
+process.on("SIGINT", async () => {
+  await stopEmailListener();
+  process.exit(0);
+});
 
 export default app;
