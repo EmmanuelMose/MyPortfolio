@@ -13,6 +13,7 @@ const CommunityMoments = () => {
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
   const [previewMoment, setPreviewMoment] = useState<CommunityMoment | null>(null);
+  const [expandedDesc, setExpandedDesc] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -45,11 +46,20 @@ const CommunityMoments = () => {
     };
   }, [previewMoment]);
 
+  const toggleDesc = (id: number) => {
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   if (loading) {
     return (
       <section className="cm-section" id="community-moments">
         <div className="cm-header">
-          <h2>Memories And Spirits</h2>
+          <h2>Community Moments</h2>
         </div>
         <div className="cm-loading">Loading community moments...</div>
       </section>
@@ -82,6 +92,10 @@ const CommunityMoments = () => {
         <div className="cm-grid">
           {visibleMoments.map((moment, index) => {
             const image = moment.imageCloudinaryUrl || moment.imageUrl || "";
+            const desc = moment.description || "";
+            const isLong = desc.length > 120;
+            const isExpanded = expandedDesc.has(moment.id);
+
             return (
               <div
                 className="cm-card"
@@ -99,7 +113,7 @@ const CommunityMoments = () => {
                         aria-label={`Expand ${moment.title}`}
                         title="Expand image"
                       >
-                        <Maximize2 size={16} />
+                        <Maximize2 size={14} />
                       </button>
                     </>
                   ) : (
@@ -112,15 +126,32 @@ const CommunityMoments = () => {
                 <div className="cm-content">
                   {moment.dateOfEvent && (
                     <div className="cm-date-row">
-                      <Calendar size={12} />
+                      <Calendar size={11} />
                       <span className="cm-date">{moment.dateOfEvent}</span>
                     </div>
                   )}
 
                   <h3 className="cm-title">{moment.title}</h3>
 
-                  {moment.description && (
-                    <p className="cm-desc">{moment.description}</p>
+                  {desc && (
+                    <>
+                      <p
+                        className={`cm-desc ${
+                          isLong && !isExpanded ? "cm-desc-clamped" : ""
+                        }`}
+                      >
+                        {desc}
+                      </p>
+                      {isLong && (
+                        <button
+                          type="button"
+                          className="cm-desc-toggle"
+                          onClick={() => toggleDesc(moment.id)}
+                        >
+                          {isExpanded ? "Show Less" : "Read More"}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -166,7 +197,7 @@ const CommunityMoments = () => {
                   className="cm-lightbox-open"
                   title="Open in new tab"
                 >
-                  <ExternalLink size={15} />
+                  <ExternalLink size={14} />
                 </a>
                 <button
                   type="button"
@@ -174,7 +205,7 @@ const CommunityMoments = () => {
                   onClick={() => setPreviewMoment(null)}
                   aria-label="Close preview"
                 >
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
