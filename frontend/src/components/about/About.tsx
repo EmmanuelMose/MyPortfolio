@@ -155,6 +155,7 @@ const About = () => {
 
           {skills.length > 0 && (
             <h2 className="typewriter-wrapper">
+              <span className="typewriter-prefix">I am a</span>
               <span className={`typewriter-text ${isGreen ? "color-green" : "color-white"}`}>
                 {displayText}
                 <span className="cursor">|</span>
