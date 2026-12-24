@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
+import ThemeToggle from "../theme-toggle/ThemeToggle";
 import "./Navbar.css";
 
 type NavItem = {
@@ -166,6 +167,7 @@ const Navbar = () => {
           </nav>
 
           <div className="navbar-actions">
+            <ThemeToggle />
             <button
               type="button"
               ref={hamburgerRef}
@@ -209,14 +211,17 @@ const Navbar = () => {
             <span className="navbar-brand-emmanuel">EmmanuelGuru</span>
             <span className="navbar-brand-portfolio">Portfolio</span>
           </a>
-          <button
-            type="button"
-            className="navbar-close"
-            onClick={closeMobile}
-            aria-label="Close menu"
-          >
-            <X size={16} strokeWidth={2.5} />
-          </button>
+          <div className="navbar-mobile-head-actions">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="navbar-close"
+              onClick={closeMobile}
+              aria-label="Close menu"
+            >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+          </div>
         </div>
 
         <nav className="navbar-mobile-nav">

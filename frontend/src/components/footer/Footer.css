@@ -2,25 +2,25 @@
   position: relative;
   width: 100%;
   max-width: 100%;
-  color: #fff;
+  color: var(--text-primary);
   box-sizing: border-box;
   font-family: "Poppins", sans-serif;
   padding: 24px 36px 12px 36px;
   margin: 0;
   transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-  border-top: 1px solid #1a1a1a;
+  border-top: 1px solid var(--border-soft);
 }
 
 .footer-black {
-  background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
-  border-top-color: #1f1f1f;
+  background: var(--bg-footer);
+  border-top-color: var(--border-soft);
   box-shadow: none;
 }
 
 .footer-grey {
-  background: linear-gradient(180deg, #2a2a2a 0%, #242424 100%);
-  border-top-color: #3a3a3a;
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
+  background: var(--bg-footer-grey);
+  border-top-color: var(--border-strong);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
 }
 
 .footer::before {
@@ -30,14 +30,14 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #42e642, transparent);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
   opacity: 0.6;
   transition: opacity 0.4s ease;
 }
 
 .footer-grey::before {
   opacity: 1;
-  box-shadow: 0 0 14px rgba(66, 230, 66, 0.5);
+  box-shadow: 0 0 14px var(--accent-glow);
 }
 
 .footer-inner {
@@ -82,33 +82,33 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #42e642 0%, #2a9b2a 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
   color: #000;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 3px 10px rgba(66, 230, 66, 0.4);
+  box-shadow: 0 3px 10px var(--accent-glow);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
   flex-shrink: 0;
 }
 
 .footer-brand:hover .footer-brand-mark {
   transform: rotate(-6deg) scale(1.08);
-  box-shadow: 0 5px 16px rgba(66, 230, 66, 0.6);
+  box-shadow: 0 5px 16px var(--accent-glow-strong);
 }
 
 .footer-brand-name {
   font-size: 13px;
   font-weight: 800;
-  color: #42e642;
+  color: var(--accent);
   letter-spacing: -0.2px;
-  text-shadow: 0 0 10px rgba(66, 230, 66, 0.3);
+  text-shadow: 0 0 10px var(--accent-glow);
   transition: color 0.25s ease, text-shadow 0.25s ease, transform 0.25s ease;
   white-space: nowrap;
 }
 
 .footer-brand:hover .footer-brand-name {
-  color: #ffffff;
-  text-shadow: 0 0 16px rgba(66, 230, 66, 0.85);
+  color: var(--text-primary);
+  text-shadow: 0 0 16px var(--accent-glow-strong);
   transform: translateX(2px);
 }
 
@@ -126,9 +126,9 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(66, 230, 66, 0.08);
-  border: 1.5px solid #42e642;
-  color: #42e642;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
   font-size: 10.5px;
   font-weight: 700;
   text-decoration: none;
@@ -140,10 +140,10 @@
 }
 
 .footer-social:hover {
-  background: #42e642;
+  background: var(--accent);
   color: #000;
   transform: translateY(-2px) scale(1.1) rotate(-6deg);
-  box-shadow: 0 5px 14px rgba(66, 230, 66, 0.55);
+  box-shadow: 0 5px 14px var(--accent-glow-strong);
 }
 
 .footer-social-icon {
@@ -170,7 +170,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.9px;
-  color: #42e642;
+  color: var(--accent);
   position: relative;
   padding-bottom: 5px;
   display: inline-block;
@@ -184,10 +184,10 @@
   bottom: 0;
   width: 22px;
   height: 2px;
-  background: linear-gradient(90deg, #42e642, #2a9b2a);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   border-radius: 2px;
   transition: width 0.3s ease;
-  box-shadow: 0 0 8px rgba(66, 230, 66, 0.5);
+  box-shadow: 0 0 8px var(--accent-glow);
 }
 
 .footer-group:hover .footer-group-label::after {
@@ -207,7 +207,7 @@
   padding: 2px 0;
   font-size: 11px;
   font-weight: 600;
-  color: #d0d0d0;
+  color: var(--text-secondary);
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.25s ease, padding-left 0.25s ease;
@@ -221,14 +221,14 @@
   top: 50%;
   width: 0;
   height: 2px;
-  background: #42e642;
+  background: var(--accent);
   border-radius: 2px;
   transform: translateY(-50%);
   transition: width 0.25s ease;
 }
 
 .footer-link:hover {
-  color: #42e642;
+  color: var(--accent);
   padding-left: 9px;
 }
 
@@ -251,7 +251,7 @@
   padding: 2px 0;
   font-size: 11px;
   font-weight: 600;
-  color: #d0d0d0;
+  color: var(--text-secondary);
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.25s ease, transform 0.25s ease;
@@ -259,13 +259,13 @@
 }
 
 .footer-contact-item svg {
-  color: #42e642;
+  color: var(--accent);
   flex-shrink: 0;
   transition: transform 0.25s ease;
 }
 
 .footer-contact-item:hover {
-  color: #42e642;
+  color: var(--accent);
   transform: translateX(2px);
 }
 
@@ -279,7 +279,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(66, 230, 66, 0.35) 50%,
+    var(--accent-border-strong) 50%,
     transparent 100%
   );
   transition: background 0.4s ease;
@@ -289,7 +289,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(66, 230, 66, 0.55) 50%,
+    var(--accent-glow-strong) 50%,
     transparent 100%
   );
 }
@@ -310,23 +310,23 @@
   align-items: center;
   gap: 4px;
   font-size: 10px;
-  color: #b0b0b0;
+  color: var(--text-muted);
   flex-shrink: 0;
   line-height: 1.5;
 }
 
 .footer-location svg {
-  color: #42e642;
+  color: var(--accent);
   flex-shrink: 0;
 }
 
 .footer-accent {
-  color: #42e642;
+  color: var(--accent);
   font-weight: 700;
 }
 
 .footer-heart {
-  color: #42e642;
+  color: var(--accent);
   display: inline-block;
   animation: footerHeartBeat 1.4s ease-in-out infinite;
 }
@@ -357,11 +357,11 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #42e642 0%, #2a9b2a 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
   border: none;
   color: #000;
   cursor: pointer;
-  box-shadow: 0 7px 20px rgba(66, 230, 66, 0.45), 0 0 0 1px rgba(66, 230, 66, 0.3);
+  box-shadow: 0 7px 20px var(--accent-glow-strong), 0 0 0 1px var(--accent-glow);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.3s ease;
   -webkit-tap-highlight-color: transparent;
@@ -369,7 +369,7 @@
 
 .footer-top-btn:hover {
   transform: translateY(-3px) scale(1.08);
-  box-shadow: 0 10px 26px rgba(66, 230, 66, 0.6), 0 0 0 1px rgba(66, 230, 66, 0.45);
+  box-shadow: 0 10px 26px var(--accent-glow-strong), 0 0 0 1px var(--accent-border-strong);
 }
 
 .footer-top-btn:active {

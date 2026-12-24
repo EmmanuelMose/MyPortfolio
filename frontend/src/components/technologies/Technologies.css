@@ -5,8 +5,8 @@
   width: 100%;
   min-height: 100vh;
   padding: 100px 40px 60px 40px;
-  color: #fff;
-  background-color: #000;
+  color: var(--text-primary);
+  background-color: var(--bg-section);
   box-sizing: border-box;
   position: relative;
   scroll-margin-top: 80px;
@@ -25,7 +25,7 @@
 .tech-header h2 {
   font-size: clamp(17px, 1.8vw, 22px);
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
   margin: 0;
   position: relative;
   display: inline-block;
@@ -40,7 +40,7 @@
   bottom: -5px;
   width: 60%;
   height: 2.5px;
-  background: linear-gradient(90deg, #42e642, transparent);
+  background: linear-gradient(90deg, var(--accent), transparent);
   border-radius: 2px;
   transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -51,7 +51,7 @@
 
 .tech-header p {
   font-size: clamp(11px, 1.05vw, 12px);
-  color: #a0a0a0;
+  color: var(--text-muted);
   margin: 6px 0 0 0;
   max-width: 480px;
   line-height: 1.55;
@@ -74,8 +74,8 @@
   gap: 10px;
   padding: 18px 12px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #0c0c0c 0%, #060606 100%);
-  border: 1px solid #1e1e1e;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
   position: relative;
   overflow: hidden;
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -91,16 +91,16 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, #42e642, #429b42);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
 .tech-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(66, 230, 66, 0.4);
-  background: linear-gradient(180deg, #121212 0%, #080808 100%);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 22px rgba(66, 230, 66, 0.12);
+  border-color: var(--accent-border-strong);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
 }
 
 .tech-card:hover::before {
@@ -114,18 +114,18 @@
   width: 52px;
   height: 52px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(66, 230, 66, 0.1), rgba(66, 155, 66, 0.04));
-  border: 1px solid rgba(66, 230, 66, 0.2);
+  background: linear-gradient(135deg, var(--accent-soft-2), var(--accent-soft));
+  border: 1px solid var(--accent-border);
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .tech-card:hover .tech-icon-wrap {
-  background: linear-gradient(135deg, rgba(66, 230, 66, 0.2), rgba(66, 155, 66, 0.1));
-  border-color: rgba(66, 230, 66, 0.5);
+  background: linear-gradient(135deg, var(--accent-soft-2), var(--accent-border));
+  border-color: var(--accent-border-strong);
   transform: scale(1.06) rotate(-3deg);
-  box-shadow: 0 8px 22px rgba(66, 230, 66, 0.25);
+  box-shadow: 0 8px 22px var(--accent-glow);
 }
 
 .tech-icon {
@@ -142,14 +142,14 @@
 .tech-icon-fallback {
   font-size: 22px;
   font-weight: 800;
-  color: #42e642;
+  color: var(--accent);
   line-height: 1;
 }
 
 .tech-name {
   font-size: 11.5px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--text-primary);
   line-height: 1.35;
   text-align: center;
   word-break: break-word;
@@ -164,7 +164,7 @@
 }
 
 .tech-card:hover .tech-name {
-  color: #42e642;
+  color: var(--accent);
 }
 
 .tech-more-wrap {
@@ -178,8 +178,8 @@
   padding: 8px 22px;
   border-radius: 30px;
   background: transparent;
-  border: 1.5px solid #42e642;
-  color: #42e642;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -189,9 +189,9 @@
 }
 
 .tech-more-btn:hover {
-  background: #42e642;
+  background: var(--accent);
   color: #000;
-  box-shadow: 0 0 20px rgba(66, 230, 66, 0.45);
+  box-shadow: 0 0 20px var(--accent-glow-strong);
   transform: translateY(-2px);
 }
 
@@ -203,12 +203,12 @@
 .tech-empty {
   width: 100%;
   text-align: center;
-  color: #a0a0a0;
+  color: var(--text-muted);
   font-size: 12px;
   padding: 36px 20px;
-  border: 1px dashed #262626;
+  border: 1px dashed var(--border-mid);
   border-radius: 12px;
-  background: #080808;
+  background: var(--bg-card-solid);
   box-sizing: border-box;
 }
 
