@@ -174,7 +174,7 @@ const Navbar = () => {
               aria-label="Open menu"
               aria-expanded={mobileOpen}
             >
-              <Menu size={18} strokeWidth={2.5} />
+              <Menu size={16} strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -215,7 +215,7 @@ const Navbar = () => {
             onClick={closeMobile}
             aria-label="Close menu"
           >
-            <X size={18} strokeWidth={2.5} />
+            <X size={16} strokeWidth={2.5} />
           </button>
         </div>
 
