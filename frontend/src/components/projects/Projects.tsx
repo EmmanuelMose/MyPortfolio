@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchProjects, type Project } from "../../Features/projects/Projects";
 import { fetchResume, getResumeViewUrl, type ResumeRecord } from "../../Features/resume/resume";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Maximize2, X } from "lucide-react";
 import { SiGithub } from "@icons-pack/react-simple-icons";
 import DownloadRequestModal from "../download-request-modal/DownloadRequestModal";
 import "./Projects.css";
@@ -15,6 +15,8 @@ const Projects = () => {
   const [resume, setResume] = useState<ResumeRecord | null>(null);
   const [resumeLoading, setResumeLoading] = useState(true);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
+  const [previewProject, setPreviewProject] = useState<Project | null>(null);
+  const [expandedDesc, setExpandedDesc] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -44,12 +46,38 @@ const Projects = () => {
     loadResume();
   }, []);
 
+  useEffect(() => {
+    if (!previewProject) return;
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewProject(null);
+    };
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [previewProject]);
+
   const hasResumeFile = !!(resume?.fileCloudinaryUrl || resume?.fileUrl);
 
   const handleViewResume = () => {
     const url = getResumeViewUrl();
     const hash = "#toolbar=0&navpanes=0&scrollbar=0";
     window.open(`${url}${hash}`, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleDesc = (id: number) => {
+    setExpandedDesc((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   if (loading) {
@@ -106,6 +134,9 @@ const Projects = () => {
             <div className="projects-grid">
               {visibleProjects.map((project, index) => {
                 const image = project.imageCloudinaryUrl || project.imageUrl || "";
+                const desc = project.description || "";
+                const isLong = desc.length > 120;
+                const isExpanded = expandedDesc.has(project.id);
 
                 const techs = project.techStack
                   ? project.techStack
@@ -122,7 +153,18 @@ const Projects = () => {
                   >
                     <div className="project-image-wrap">
                       {image ? (
-                        <img src={image} alt={project.title} className="project-image" />
+                        <>
+                          <img src={image} alt={project.title} className="project-image" />
+                          <button
+                            type="button"
+                            className="project-expand-btn"
+                            onClick={() => setPreviewProject(project)}
+                            aria-label={`Expand ${project.title}`}
+                            title="Expand image"
+                          >
+                            <Maximize2 size={14} />
+                          </button>
+                        </>
                       ) : (
                         <div className="project-image-fallback">{project.title.charAt(0)}</div>
                       )}
@@ -131,7 +173,26 @@ const Projects = () => {
                     <div className="project-content">
                       <h3 className="project-title">{project.title}</h3>
 
-                      <p className="project-desc">{project.description}</p>
+                      {desc && (
+                        <>
+                          <p
+                            className={`project-desc ${
+                              isLong && !isExpanded ? "project-desc-clamped" : ""
+                            }`}
+                          >
+                            {desc}
+                          </p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              className="project-desc-toggle"
+                              onClick={() => toggleDesc(project.id)}
+                            >
+                              {isExpanded ? "Show Less" : "Read More"}
+                            </button>
+                          )}
+                        </>
+                      )}
 
                       {techs.length > 0 && (
                         <div className="project-techs">
@@ -151,7 +212,7 @@ const Projects = () => {
                             rel="noopener noreferrer"
                             className="project-link project-link-live"
                           >
-                            <ExternalLink size={14} />
+                            <ExternalLink size={13} />
                             Live Demo
                           </a>
                         )}
@@ -163,7 +224,7 @@ const Projects = () => {
                             rel="noopener noreferrer"
                             className="project-link project-link-github"
                           >
-                            <SiGithub size={14} />
+                            <SiGithub size={13} />
                             Source Code
                           </a>
                         )}
@@ -195,6 +256,51 @@ const Projects = () => {
         onClose={() => setResumeModalOpen(false)}
         requestType="RESUME"
       />
+
+      {previewProject && (
+        <div
+          className="project-lightbox-overlay"
+          onClick={() => setPreviewProject(null)}
+        >
+          <div
+            className="project-lightbox-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="project-lightbox-header">
+              <div className="project-lightbox-meta">
+                <h3 className="project-lightbox-title">{previewProject.title}</h3>
+              </div>
+              <div className="project-lightbox-actions">
+                <a
+                  href={previewProject.imageCloudinaryUrl || previewProject.imageUrl || ""}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="project-lightbox-open"
+                  title="Open in new tab"
+                >
+                  <ExternalLink size={15} />
+                </a>
+                <button
+                  type="button"
+                  className="project-lightbox-close"
+                  onClick={() => setPreviewProject(null)}
+                  aria-label="Close preview"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="project-lightbox-body">
+              <img
+                src={previewProject.imageCloudinaryUrl || previewProject.imageUrl || ""}
+                alt={previewProject.title}
+                className="project-lightbox-img"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
