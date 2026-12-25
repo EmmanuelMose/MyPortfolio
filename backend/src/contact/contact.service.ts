@@ -77,6 +77,104 @@ const resolveAdminLabel = async (adminId: number | null): Promise<string> => {
   }
 };
 
+const mapExists = async (messageId?: string | null): Promise<boolean> => {
+  if (!messageId) return false;
+  const row = await db.query.emailThreadMap.findFirst({
+    where: eq(emailThreadMap.messageId, messageId),
+  });
+  return !!row;
+};
+
+const externalIdExists = async (messageId?: string | null): Promise<boolean> => {
+  if (!messageId) return false;
+  const row = await db.query.contactMessages.findFirst({
+    where: eq(contactMessages.externalId, messageId),
+  });
+  return !!row;
+};
+
+const insertOutboundMessage = async (input: {
+  contactId: number;
+  fromAddress: string;
+  toAddress: string;
+  subject: string | null;
+  body: string;
+  messageId: string;
+  sentByAdminId: number | null;
+}) => {
+  if (await externalIdExists(input.messageId)) return null;
+
+  const [row] = await db
+    .insert(contactMessages)
+    .values({
+      contactId: input.contactId,
+      direction: "outbound",
+      channel: "email",
+      fromAddress: input.fromAddress,
+      toAddress: input.toAddress,
+      subject: input.subject,
+      body: input.body,
+      deliveryStatus: "sent",
+      sentByAdminId: input.sentByAdminId,
+      externalId: input.messageId,
+    })
+    .returning();
+
+  await db
+    .insert(emailThreadMap)
+    .values({
+      messageId: input.messageId,
+      contactId: input.contactId,
+    })
+    .onConflictDoNothing();
+
+  return row;
+};
+
+const insertInboundMessage = async (input: {
+  contactId: number;
+  fromAddress: string;
+  toAddress: string;
+  subject: string | null;
+  body: string;
+  messageId?: string | null;
+}) => {
+  if (input.messageId && (await externalIdExists(input.messageId))) return null;
+
+  const [row] = await db
+    .insert(contactMessages)
+    .values({
+      contactId: input.contactId,
+      direction: "inbound",
+      channel: "email",
+      fromAddress: input.fromAddress,
+      toAddress: input.toAddress,
+      subject: input.subject,
+      body: input.body,
+      deliveryStatus: "received",
+      sentByAdminId: null,
+      externalId: input.messageId || null,
+    })
+    .returning();
+
+  if (input.messageId) {
+    await db
+      .insert(emailThreadMap)
+      .values({
+        messageId: input.messageId,
+        contactId: input.contactId,
+      })
+      .onConflictDoNothing();
+  }
+
+  await db
+    .update(contact)
+    .set({ status: "pending", resolvedAt: null, resolvedByAdminId: null })
+    .where(eq(contact.id, input.contactId));
+
+  return row;
+};
+
 export const createContactService = async (
   data: {
     name: string;
@@ -133,12 +231,25 @@ export const createContactService = async (
       `
     );
 
-    await sendEmail(
-      superAdminEmail,
-      `New Contact Message from ${data.name}`,
-      `New message from ${data.name} (${data.email}): ${data.message}`,
-      html
-    ).catch((err) => console.error("Failed to send contact notification:", err));
+    try {
+      const sent = await sendEmail(
+        superAdminEmail,
+        `New Contact Message from ${data.name}`,
+        `New message from ${data.name} (${data.email}): ${data.message}`,
+        html,
+        { replyTo: data.email }
+      );
+
+      await db
+        .insert(emailThreadMap)
+        .values({
+          messageId: sent.messageId,
+          contactId: newContact.id,
+        })
+        .onConflictDoNothing();
+    } catch (err: any) {
+      console.error("Failed to send contact notification:", err.message);
+    }
   }
 
   if (data.contactMethod === "whatsapp") {
@@ -292,34 +403,21 @@ export const replyToContactService = async (
     sent = await sendEmail(parent.email, subject, data.body, html, {
       inReplyTo,
       references,
+      replyTo: parent.email,
     });
   } catch {
     throw new Error("Failed to send email. Please try again.");
   }
 
-  const [message] = await db
-    .insert(contactMessages)
-    .values({
-      contactId,
-      direction: "outbound",
-      channel: "email",
-      fromAddress: process.env.EMAIL_USER || "",
-      toAddress: parent.email,
-      subject,
-      body: data.body,
-      deliveryStatus: "sent",
-      sentByAdminId: adminId === 0 ? null : adminId,
-      externalId: sent.messageId,
-    })
-    .returning();
-
-  await db
-    .insert(emailThreadMap)
-    .values({
-      messageId: sent.messageId,
-      contactId,
-    })
-    .onConflictDoNothing();
+  const inserted = await insertOutboundMessage({
+    contactId,
+    fromAddress: process.env.EMAIL_USER || "",
+    toAddress: parent.email,
+    subject,
+    body: data.body,
+    messageId: sent.messageId,
+    sentByAdminId: adminId === 0 ? null : adminId,
+  });
 
   await db.insert(activityLogs).values({
     userType: adminId === 0 ? "super_admin" : "admin",
@@ -357,12 +455,13 @@ export const replyToContactService = async (
         superAdminEmail,
         `Admin replied to ${parent.name} — Contact #${contactId}`,
         `${adminLabel} replied to ${parent.email}: ${data.body}`,
-        notifyHtml
+        notifyHtml,
+        { replyTo: parent.email }
       ).catch((err) => console.error("Failed to notify super admin of admin reply:", err));
     }
   }
 
-  return message;
+  return inserted;
 };
 
 export const deleteContactMessageService = async (
@@ -399,7 +498,17 @@ export const processInboundEmailService = async (input: {
   body: string;
   inReplyTo?: string;
   references?: string[];
+  messageId?: string;
 }) => {
+  const selfEmail = (process.env.EMAIL_USER || "").toLowerCase();
+  const from = input.fromAddress.toLowerCase();
+  const to = input.toAddress.toLowerCase();
+  const isOutboundFromAdmin = from === selfEmail && to !== selfEmail;
+
+  if (input.messageId && (await mapExists(input.messageId))) {
+    return null;
+  }
+
   let matchedContactId: number | null = null;
 
   if (input.inReplyTo) {
@@ -422,43 +531,69 @@ export const processInboundEmailService = async (input: {
   }
 
   if (!matchedContactId) {
-    const parent = await db.query.contact.findFirst({
+    const counterpartEmail = isOutboundFromAdmin ? to : from;
+    const pendingParent = await db.query.contact.findFirst({
       where: and(
-        eq(contact.email, input.fromAddress.toLowerCase()),
+        eq(contact.email, counterpartEmail),
         eq(contact.status, "pending")
       ),
       orderBy: desc(contact.createdAt),
     });
-    if (parent) matchedContactId = parent.id;
+    if (pendingParent) matchedContactId = pendingParent.id;
   }
 
   if (!matchedContactId) {
-    console.warn(`Inbound email could not be matched to a contact: ${input.fromAddress}`);
+    const counterpartEmail = isOutboundFromAdmin ? to : from;
+    const anyParent = await db.query.contact.findFirst({
+      where: eq(contact.email, counterpartEmail),
+      orderBy: desc(contact.createdAt),
+    });
+    if (anyParent) matchedContactId = anyParent.id;
+  }
+
+  if (!matchedContactId) {
+    console.warn(
+      `Inbound email could not be matched to a contact: from=${from} to=${to}`
+    );
     return null;
   }
 
-  const [inserted] = await db
-    .insert(contactMessages)
-    .values({
+  if (isOutboundFromAdmin) {
+    await insertOutboundMessage({
       contactId: matchedContactId,
-      direction: "inbound",
-      channel: "email",
-      fromAddress: input.fromAddress,
-      toAddress: input.toAddress,
+      fromAddress: from,
+      toAddress: to,
       subject: input.subject || null,
       body: input.body,
-      deliveryStatus: "received",
+      messageId: input.messageId || `<imap-${Date.now()}@local>`,
       sentByAdminId: null,
-    })
-    .returning();
+    });
 
-  await db.insert(activityLogs).values({
-    userType: "visitor",
-    userIdentifier: input.fromAddress,
-    actionType: "INBOUND_EMAIL_REPLY",
-    actionDetails: `Inbound email reply added to contact #${matchedContactId}`,
-    ipAddress: "imap",
-  });
+    await db.insert(activityLogs).values({
+      userType: "super_admin",
+      userIdentifier: "env-super-admin",
+      actionType: "INBOUND_EMAIL_ADMIN_REPLY",
+      actionDetails: `Admin email reply added to contact #${matchedContactId}`,
+      ipAddress: "imap",
+    });
+  } else {
+    await insertInboundMessage({
+      contactId: matchedContactId,
+      fromAddress: from,
+      toAddress: to,
+      subject: input.subject || null,
+      body: input.body,
+      messageId: input.messageId || null,
+    });
 
-  return inserted;
+    await db.insert(activityLogs).values({
+      userType: "visitor",
+      userIdentifier: input.fromAddress,
+      actionType: "INBOUND_EMAIL_VISITOR_REPLY",
+      actionDetails: `Visitor email reply added to contact #${matchedContactId}`,
+      ipAddress: "imap",
+    });
+  }
+
+  return { matchedContactId, isOutboundFromAdmin };
 };

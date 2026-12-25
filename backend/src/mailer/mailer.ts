@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 export type SendEmailOptions = {
   inReplyTo?: string;
   references?: string;
+  replyTo?: string;
 };
 
 export type SendEmailResult = {
@@ -49,6 +50,7 @@ export const sendEmail = async (
     const info = await transporter.sendMail({
       from: `"Emmanuel Guru Portfolio" <${process.env.EMAIL_USER}>`,
       to: email,
+      replyTo: options?.replyTo,
       subject,
       text: message,
       html: html || message,

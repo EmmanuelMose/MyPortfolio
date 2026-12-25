@@ -6,6 +6,8 @@ let client: ImapFlow | null = null;
 let reconnectTimer: NodeJS.Timeout | null = null;
 let stopping = false;
 
+const MAILBOXES = ["INBOX", "[Gmail]/Sent Mail"];
+
 const extractAddresses = (value: any): string[] => {
   if (!value) return [];
   const raw = String(value).trim();
@@ -25,13 +27,18 @@ const handleParsed = async (parsed: ParsedMail) => {
   if (!fromEmail) return;
 
   const selfEmail = (process.env.EMAIL_USER || "").toLowerCase();
-  if (selfEmail && fromEmail === selfEmail) return;
+  const isFromSelf = selfEmail && fromEmail === selfEmail;
+  const isToSelf = selfEmail && toEmail.toLowerCase() === selfEmail;
+
+  if (isFromSelf && isToSelf) return;
 
   const inReplyToHeader = parsed.headers.get("in-reply-to");
   const referencesHeader = parsed.headers.get("references");
+  const messageIdHeader = parsed.headers.get("message-id");
 
   const inReplyTo = inReplyToHeader ? String(inReplyToHeader).trim() : undefined;
   const references = referencesHeader ? extractAddresses(referencesHeader) : [];
+  const messageId = messageIdHeader ? String(messageIdHeader).trim() : undefined;
 
   let body = parsed.text || "";
   if (!body && parsed.html) {
@@ -45,7 +52,39 @@ const handleParsed = async (parsed: ParsedMail) => {
     body,
     inReplyTo,
     references,
+    messageId,
   });
+};
+
+const fetchUnseenFromMailbox = async (mailbox: string) => {
+  if (!client) return;
+
+  const lock = await client.getMailboxLock(mailbox);
+  try {
+    const searchResult = await client.search({ seen: false });
+    if (!searchResult || searchResult.length === 0) return;
+
+    for await (const message of client.fetch(searchResult, {
+      source: true,
+      envelope: true,
+      uid: true,
+    })) {
+      if (!message.source) continue;
+      try {
+        const parsed = await simpleParser(message.source);
+        await handleParsed(parsed);
+        if (message.uid) {
+          await client.messageFlagsAdd({ uid: String(message.uid) }, ["\\Seen"], {
+            uid: true,
+          });
+        }
+      } catch (err: any) {
+        console.error(`Failed to process email in ${mailbox}:`, err.message);
+      }
+    }
+  } finally {
+    lock.release();
+  }
 };
 
 const startClient = async () => {
@@ -79,41 +118,29 @@ const startClient = async () => {
   });
 
   await newClient.connect();
-  const lock = await newClient.getMailboxLock("INBOX");
 
-  try {
-    newClient.on("exists", async () => {
-      try {
-        const searchResult = await newClient.search({ seen: false });
-        if (!searchResult || searchResult.length === 0) return;
-
-        for await (const message of newClient.fetch(searchResult, {
-          source: true,
-          envelope: true,
-          uid: true,
-        })) {
-          if (!message.source) continue;
-          try {
-            const parsed = await simpleParser(message.source);
-            await handleParsed(parsed);
-            if (message.uid) {
-              await newClient.messageFlagsAdd({ uid: String(message.uid) }, ["\\Seen"], {
-                uid: true,
-              });
-            }
-          } catch (err: any) {
-            console.error("Failed to process inbound email:", err.message);
-          }
-        }
-      } catch (err: any) {
-        console.error("IMAP fetch error:", err.message);
-      }
-    });
-
-    await newClient.idle();
-  } finally {
-    lock.release();
+  for (const mailbox of MAILBOXES) {
+    try {
+      await fetchUnseenFromMailbox(mailbox);
+    } catch (err: any) {
+      console.warn(`Initial sweep failed for ${mailbox}:`, err.message);
+    }
   }
+
+  newClient.on("exists", async () => {
+    try {
+      const mbox = newClient.mailbox;
+      const current = mbox && typeof mbox === "object" && mbox.path ? mbox.path : "INBOX";
+      if (MAILBOXES.includes(current)) {
+        await fetchUnseenFromMailbox(current);
+      }
+    } catch (err: any) {
+      console.error("IMAP exists handler error:", err.message);
+    }
+  });
+
+  await newClient.getMailboxLock("INBOX");
+  await newClient.idle();
 };
 
 const scheduleReconnect = () => {
