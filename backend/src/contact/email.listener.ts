@@ -4,9 +4,12 @@ import { processInboundEmailService } from "./contact.service.js";
 
 let client: ImapFlow | null = null;
 let reconnectTimer: NodeJS.Timeout | null = null;
+let sentPollTimer: NodeJS.Timeout | null = null;
 let stopping = false;
 
-const MAILBOXES = ["INBOX", "[Gmail]/Sent Mail"];
+const INBOX = "INBOX";
+const SENT_MAILBOX = "[Gmail]/Sent Mail";
+const SENT_POLL_MS = 15000;
 
 const extractAddresses = (value: any): string[] => {
   if (!value) return [];
@@ -56,13 +59,14 @@ const handleParsed = async (parsed: ParsedMail) => {
   });
 };
 
-const fetchUnseenFromMailbox = async (mailbox: string) => {
-  if (!client) return;
+const fetchUnseenFromMailbox = async (mailbox: string): Promise<number> => {
+  if (!client) return 0;
 
+  let processed = 0;
   const lock = await client.getMailboxLock(mailbox);
   try {
     const searchResult = await client.search({ seen: false });
-    if (!searchResult || searchResult.length === 0) return;
+    if (!searchResult || searchResult.length === 0) return 0;
 
     for await (const message of client.fetch(searchResult, {
       source: true,
@@ -78,6 +82,7 @@ const fetchUnseenFromMailbox = async (mailbox: string) => {
             uid: true,
           });
         }
+        processed += 1;
       } catch (err: any) {
         console.error(`Failed to process email in ${mailbox}:`, err.message);
       }
@@ -85,6 +90,21 @@ const fetchUnseenFromMailbox = async (mailbox: string) => {
   } finally {
     lock.release();
   }
+  return processed;
+};
+
+const pollSentMail = async () => {
+  if (stopping || !client) return;
+  try {
+    await fetchUnseenFromMailbox(SENT_MAILBOX);
+  } catch (err: any) {
+    console.warn("Sent Mail poll failed:", err.message);
+  }
+};
+
+const startSentPolling = () => {
+  if (sentPollTimer) clearInterval(sentPollTimer);
+  sentPollTimer = setInterval(pollSentMail, SENT_POLL_MS);
 };
 
 const startClient = async () => {
@@ -119,28 +139,43 @@ const startClient = async () => {
 
   await newClient.connect();
 
-  for (const mailbox of MAILBOXES) {
-    try {
-      await fetchUnseenFromMailbox(mailbox);
-    } catch (err: any) {
-      console.warn(`Initial sweep failed for ${mailbox}:`, err.message);
-    }
+  const mailboxes = await newClient.list();
+  const sentBox = mailboxes.find((m) =>
+    /sent/i.test(m.path || m.name || "")
+  );
+  const actualSentPath = sentBox?.path || SENT_MAILBOX;
+  console.log(`IMAP watching INBOX and Sent mailbox: ${actualSentPath}`);
+
+  try {
+    await fetchUnseenFromMailbox(actualSentPath);
+  } catch (err: any) {
+    console.warn(`Initial sweep failed for ${actualSentPath}:`, err.message);
   }
 
   newClient.on("exists", async () => {
     try {
-      const mbox = newClient.mailbox;
-      const current = mbox && typeof mbox === "object" && mbox.path ? mbox.path : "INBOX";
-      if (MAILBOXES.includes(current)) {
-        await fetchUnseenFromMailbox(current);
-      }
+      await fetchUnseenFromMailbox(INBOX);
     } catch (err: any) {
-      console.error("IMAP exists handler error:", err.message);
+      console.error("INBOX exists handler error:", err.message);
     }
   });
 
-  await newClient.getMailboxLock("INBOX");
-  await newClient.idle();
+  if (sentPollTimer) clearInterval(sentPollTimer);
+  sentPollTimer = setInterval(async () => {
+    if (stopping || !client) return;
+    try {
+      await fetchUnseenFromMailbox(actualSentPath);
+    } catch (err: any) {
+      console.warn(`Sent Mail poll failed for ${actualSentPath}:`, err.message);
+    }
+  }, SENT_POLL_MS);
+
+  const idleLock = await newClient.getMailboxLock(INBOX);
+  try {
+    await newClient.idle();
+  } finally {
+    idleLock.release();
+  }
 };
 
 const scheduleReconnect = () => {
@@ -173,6 +208,10 @@ export const stopEmailListener = async () => {
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
+  }
+  if (sentPollTimer) {
+    clearInterval(sentPollTimer);
+    sentPollTimer = null;
   }
   if (client) {
     try {

@@ -77,18 +77,18 @@ const resolveAdminLabel = async (adminId: number | null): Promise<string> => {
   }
 };
 
-const mapExists = async (messageId?: string | null): Promise<boolean> => {
+const messageIdExists = async (messageId?: string | null): Promise<boolean> => {
   if (!messageId) return false;
-  const row = await db.query.emailThreadMap.findFirst({
-    where: eq(emailThreadMap.messageId, messageId),
+  const row = await db.query.contactMessages.findFirst({
+    where: eq(contactMessages.externalId, messageId),
   });
   return !!row;
 };
 
-const externalIdExists = async (messageId?: string | null): Promise<boolean> => {
+const mapExists = async (messageId?: string | null): Promise<boolean> => {
   if (!messageId) return false;
-  const row = await db.query.contactMessages.findFirst({
-    where: eq(contactMessages.externalId, messageId),
+  const row = await db.query.emailThreadMap.findFirst({
+    where: eq(emailThreadMap.messageId, messageId),
   });
   return !!row;
 };
@@ -102,7 +102,7 @@ const insertOutboundMessage = async (input: {
   messageId: string;
   sentByAdminId: number | null;
 }) => {
-  if (await externalIdExists(input.messageId)) return null;
+  if (await messageIdExists(input.messageId)) return null;
 
   const [row] = await db
     .insert(contactMessages)
@@ -139,7 +139,7 @@ const insertInboundMessage = async (input: {
   body: string;
   messageId?: string | null;
 }) => {
-  if (input.messageId && (await externalIdExists(input.messageId))) return null;
+  if (input.messageId && (await messageIdExists(input.messageId))) return null;
 
   const [row] = await db
     .insert(contactMessages)
@@ -505,7 +505,7 @@ export const processInboundEmailService = async (input: {
   const to = input.toAddress.toLowerCase();
   const isOutboundFromAdmin = from === selfEmail && to !== selfEmail;
 
-  if (input.messageId && (await mapExists(input.messageId))) {
+  if (input.messageId && (await messageIdExists(input.messageId))) {
     return null;
   }
 
