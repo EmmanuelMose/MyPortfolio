@@ -9,21 +9,21 @@
   border-radius: 22px;
   border: none;
   cursor: pointer;
-  background: linear-gradient(135deg, #42e642 0%, #2a9b2a 100%);
-  color: #000;
+  background: linear-gradient(135deg, var(--accent, #42e642) 0%, var(--accent-2, #2a9b2a) 100%);
+  color: var(--accent-contrast, #000);
   font-weight: 800;
   font-size: 11.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 28px rgba(66, 230, 66, 0.45);
+  box-shadow: 0 10px 28px var(--accent-glow, rgba(66, 230, 66, 0.45));
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
   font-family: inherit;
 }
 
 .lc-fab:hover {
   transform: scale(1.05) translateY(-2px);
-  box-shadow: 0 14px 34px rgba(66, 230, 66, 0.6);
+  box-shadow: 0 14px 34px var(--accent-glow-strong, rgba(66, 230, 66, 0.6));
 }
 
 .lc-panel {
@@ -33,15 +33,16 @@
   z-index: 1200;
   width: min(360px, calc(100vw - 24px));
   height: min(540px, calc(100vh - 120px));
-  background: #0a0a0a;
-  border: 1px solid #262626;
+  background: var(--bg-card-solid, var(--bg-card, #0a0a0a));
+  border: 1px solid var(--border-mid, #262626);
   border-radius: 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(66, 230, 66, 0.12);
+  box-shadow: var(--shadow-card, 0 28px 90px rgba(0, 0, 0, 0.45)),
+    0 0 0 1px var(--accent-soft, rgba(66, 230, 66, 0.12));
   font-family: "Poppins", sans-serif;
-  color: #fff;
+  color: var(--text-primary, #ffffff);
   animation: lcPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -61,8 +62,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 11px 13px;
-  background: linear-gradient(180deg, #111111 0%, #0c0c0c 100%);
-  border-bottom: 1px solid #1a1a1a;
+  background: var(--bg-elevated, var(--bg-card, #111111));
+  border-bottom: 1px solid var(--border-soft, #1a1a1a);
   flex-shrink: 0;
 }
 
@@ -76,13 +77,13 @@
 .lc-head-title {
   font-size: 12.5px;
   font-weight: 700;
-  color: #42e642;
+  color: var(--accent, #42e642);
   letter-spacing: -0.2px;
 }
 
 .lc-head-user {
   font-size: 9.5px;
-  color: #8a8a8a;
+  color: var(--text-muted, #8a8a8a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -91,9 +92,9 @@
 
 .lc-logout {
   background: transparent;
-  border: 1px solid #262626;
+  border: 1px solid var(--border-mid, #262626);
   border-radius: 7px;
-  color: #b8b8b8;
+  color: var(--text-secondary, #b8b8b8);
   font-size: 9.5px;
   font-weight: 600;
   padding: 4px 8px;
@@ -104,9 +105,9 @@
 }
 
 .lc-logout:hover {
-  border-color: rgba(255, 85, 85, 0.55);
-  color: #ff7777;
-  background: rgba(255, 85, 85, 0.08);
+  border-color: var(--danger-border, rgba(255, 85, 85, 0.55));
+  color: var(--danger, #ff7777);
+  background: var(--danger-bg, rgba(255, 85, 85, 0.08));
 }
 
 .lc-logout-full {
@@ -123,7 +124,7 @@
 
 .lc-start-text {
   font-size: 11px;
-  color: #a0a0a0;
+  color: var(--text-muted, #a0a0a0);
   line-height: 1.6;
   margin: 0;
 }
@@ -138,11 +139,11 @@
 .lc-start-row input {
   flex: 1;
   width: 100%;
-  background: #0d0d0d;
-  border: 1.5px solid #262626;
+  background: var(--bg-input, var(--bg-card, #0d0d0d));
+  border: 1.5px solid var(--border-mid, #262626);
   border-radius: 9px;
   padding: 9px 11px;
-  color: #fff;
+  color: var(--text-primary, #fff);
   font-size: 11.5px;
   font-family: inherit;
   outline: none;
@@ -151,12 +152,12 @@
 }
 
 .lc-start-row input::placeholder {
-  color: #555;
+  color: var(--text-placeholder, #555);
 }
 
 .lc-start-row input:focus {
-  border-color: #42e642;
-  box-shadow: 0 0 0 3px rgba(66, 230, 66, 0.14);
+  border-color: var(--accent, #42e642);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(66, 230, 66, 0.14));
 }
 
 .lc-start-btn {
@@ -164,8 +165,8 @@
   padding: 9px 14px;
   border-radius: 9px;
   border: none;
-  background: linear-gradient(135deg, #42e642, #2a9b2a);
-  color: #000;
+  background: linear-gradient(135deg, var(--accent, #42e642), var(--accent-2, #2a9b2a));
+  color: var(--accent-contrast, #000);
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -175,7 +176,7 @@
 
 .lc-start-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(66, 230, 66, 0.45);
+  box-shadow: 0 8px 22px var(--accent-glow, rgba(66, 230, 66, 0.45));
 }
 
 .lc-start-btn:disabled {
@@ -192,6 +193,7 @@
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  background: var(--bg-card-solid, var(--bg-card, transparent));
 }
 
 .lc-list::-webkit-scrollbar {
@@ -199,7 +201,7 @@
 }
 
 .lc-list::-webkit-scrollbar-thumb {
-  background: rgba(66, 230, 66, 0.25);
+  background: var(--accent-soft, rgba(66, 230, 66, 0.25));
   border-radius: 4px;
 }
 
@@ -214,7 +216,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #42e642;
+  color: var(--accent, #42e642);
   padding: 3px 5px;
   display: flex;
   flex-wrap: wrap;
@@ -228,8 +230,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  background: #0d0d0d;
-  border: 1px solid #1a1a1a;
+  background: var(--bg-input, var(--bg-card, #0d0d0d));
+  border: 1px solid var(--border-soft, #1a1a1a);
   border-radius: 9px;
   cursor: pointer;
   text-align: left;
@@ -242,8 +244,8 @@
 
 .lc-conv:hover,
 .lc-admin:hover {
-  background: rgba(66, 230, 66, 0.06);
-  border-color: rgba(66, 230, 66, 0.3);
+  background: var(--accent-soft, rgba(66, 230, 66, 0.06));
+  border-color: var(--accent-border-strong, rgba(66, 230, 66, 0.3));
   transform: translateX(2px);
 }
 
@@ -258,7 +260,7 @@
 .lc-conv-name {
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary, #fff);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -266,7 +268,7 @@
 
 .lc-conv-preview {
   font-size: 9.5px;
-  color: #8a8a8a;
+  color: var(--text-muted, #8a8a8a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -278,11 +280,11 @@
 }
 
 .lc-online {
-  color: #42e642;
+  color: var(--accent, #42e642);
 }
 
 .lc-offline {
-  color: #8a8a8a;
+  color: var(--text-muted, #8a8a8a);
 }
 
 .lc-badge {
@@ -290,8 +292,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: #42e642;
-  color: #000;
+  background: var(--accent, #42e642);
+  color: var(--accent-contrast, #000);
   font-size: 9px;
   font-weight: 800;
   display: inline-flex;
@@ -306,6 +308,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  background: var(--bg-card-solid, var(--bg-card, #0a0a0a));
 }
 
 .lc-chat-head {
@@ -313,15 +316,15 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-bottom: 1px solid #1a1a1a;
-  background: #0c0c0c;
+  border-bottom: 1px solid var(--border-soft, #1a1a1a);
+  background: var(--bg-elevated, var(--bg-card, #0c0c0c));
   flex-shrink: 0;
 }
 
 .lc-back {
-  background: #141414;
-  border: 1px solid #262626;
-  color: #b8b8b8;
+  background: var(--bg-card, #141414);
+  border: 1px solid var(--border-mid, #262626);
+  color: var(--text-secondary, #b8b8b8);
   padding: 4px 8px;
   border-radius: 7px;
   cursor: pointer;
@@ -332,8 +335,8 @@
 }
 
 .lc-back:hover {
-  border-color: #42e642;
-  color: #42e642;
+  border-color: var(--accent, #42e642);
+  color: var(--accent, #42e642);
 }
 
 .lc-chat-user {
@@ -346,7 +349,7 @@
 .lc-chat-name {
   font-size: 11.5px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary, #fff);
 }
 
 .lc-messages {
@@ -357,7 +360,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  background: #060606;
+  background: var(--bg-section, #060606);
   min-height: 0;
 }
 
@@ -366,13 +369,13 @@
 }
 
 .lc-messages::-webkit-scrollbar-thumb {
-  background: rgba(66, 230, 66, 0.25);
+  background: var(--accent-soft, rgba(66, 230, 66, 0.25));
   border-radius: 4px;
 }
 
 .lc-empty {
   font-size: 10.5px;
-  color: #6a6a6a;
+  color: var(--text-dim, #6a6a6a);
   text-align: center;
   padding: 16px 6px;
 }
@@ -402,16 +405,16 @@
 
 .lc-msg-mine {
   align-self: flex-end;
-  background: #42e642;
-  color: #000;
+  background: var(--accent, #42e642);
+  color: var(--accent-contrast, #000);
   border-bottom-right-radius: 4px;
 }
 
 .lc-msg-theirs {
   align-self: flex-start;
-  background: #161616;
-  color: #e8e8e8;
-  border: 1px solid #242424;
+  background: var(--bg-card, #161616);
+  color: var(--text-primary, #e8e8e8);
+  border: 1px solid var(--border-soft, #242424);
   border-bottom-left-radius: 4px;
 }
 
@@ -432,7 +435,7 @@
 
 .lc-typing {
   font-size: 9.5px;
-  color: #8a8a8a;
+  color: var(--text-muted, #8a8a8a);
   font-style: italic;
   padding: 2px 4px;
 }
@@ -441,10 +444,10 @@
   padding: 6px 10px;
   font-size: 10px;
   font-weight: 600;
-  color: #42e642;
-  background: rgba(66, 230, 66, 0.08);
-  border-top: 1px solid rgba(66, 230, 66, 0.25);
-  border-bottom: 1px solid rgba(66, 230, 66, 0.25);
+  color: var(--accent, #42e642);
+  background: var(--accent-soft, rgba(66, 230, 66, 0.08));
+  border-top: 1px solid var(--accent-border, rgba(66, 230, 66, 0.25));
+  border-bottom: 1px solid var(--accent-border, rgba(66, 230, 66, 0.25));
   text-align: center;
   animation: lcMsgIn 0.2s ease;
   flex-shrink: 0;
@@ -454,27 +457,31 @@
   display: flex;
   gap: 6px;
   padding: 8px 10px;
-  border-top: 1px solid #1a1a1a;
-  background: #0a0a0a;
+  border-top: 1px solid var(--border-soft, #1a1a1a);
+  background: var(--bg-card-solid, var(--bg-card, #0a0a0a));
   flex-shrink: 0;
 }
 
 .lc-form input {
   flex: 1;
-  background: #101010;
-  border: 1.5px solid #262626;
+  background: var(--bg-input, var(--bg-card, #101010));
+  border: 1.5px solid var(--border-mid, #262626);
   border-radius: 9px;
   padding: 8px 10px;
-  color: #fff;
+  color: var(--text-primary, #fff);
   font-size: 11px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.lc-form input::placeholder {
+  color: var(--text-placeholder, #555);
+}
+
 .lc-form input:focus {
-  border-color: #42e642;
-  box-shadow: 0 0 0 3px rgba(66, 230, 66, 0.12);
+  border-color: var(--accent, #42e642);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(66, 230, 66, 0.12));
 }
 
 .lc-form button {
@@ -483,8 +490,8 @@
   height: 36px;
   border-radius: 9px;
   border: none;
-  background: #42e642;
-  color: #000;
+  background: var(--accent, #42e642);
+  color: var(--accent-contrast, #000);
   font-weight: 700;
   font-size: 11px;
   cursor: pointer;
@@ -498,7 +505,7 @@
 
 .lc-form button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(66, 230, 66, 0.45);
+  box-shadow: 0 6px 16px var(--accent-glow, rgba(66, 230, 66, 0.45));
 }
 
 .lc-form button:disabled {
