@@ -42,11 +42,16 @@ const initializeApp = () => {
     process.env.ADMIN_FRONTEND_URL,
   ].filter(Boolean) as string[];
 
+  const vercelPreviewRegex =
+    /^https:\/\/[a-z0-9-]+-emmanuel-moses-projects\.vercel\.app$/i;
+
   const corsOptions: cors.CorsOptions = {
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
 
       if (allowedOrigins.includes(origin)) return callback(null, true);
+
+      if (vercelPreviewRegex.test(origin)) return callback(null, true);
 
       const isLocalhostDev =
         process.env.NODE_ENV !== "production" &&
