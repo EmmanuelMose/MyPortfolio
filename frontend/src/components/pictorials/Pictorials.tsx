@@ -59,6 +59,13 @@ const Pictorials = () => {
     setLightboxIndex(null);
   }, [activeCategory, load]);
 
+  useEffect(() => {
+    document.body.style.overflow = lightboxIndex !== null ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [lightboxIndex]);
+
   const counts = useMemo(() => {
     return {
       tech: items.filter((i) => i.category === "TECH_FIELD").length,
@@ -107,7 +114,10 @@ const Pictorials = () => {
           <span className="gallery-kicker">Gallery</span>
           <h2 className="gallery-title">Pictorials</h2>
           <p className="gallery-subtitle">
-            A curated look at tech moments and everyday life. Click any image to view it full screen.
+            A visual journey through the moments that shaped me — from childhood
+            and school days to campus life, tech meetups, and the milestones
+            that brought me here today. Every photo is a chapter in the story.
+            Click any image to open it full screen.
           </p>
         </div>
       </div>
@@ -156,24 +166,21 @@ const Pictorials = () => {
                 className="gallery-card"
                 key={item.id}
                 onClick={() => openLightbox(idx)}
-                title={item.title || "View image"}
+                title="Click to view full screen"
               >
                 <div className="gallery-card-thumb">
                   {image ? (
-                    <img src={image} alt={item.title || "Pictorial"} loading="lazy" />
+                    <img src={image} alt={item.description || "Pictorial"} loading="lazy" />
                   ) : (
-                    <ImagePlaceholder size={28} />
+                    <ImagePlaceholder size={38} />
                   )}
                   <span className="gallery-expand" aria-hidden="true">
-                    <Maximize2 size={14} />
+                    <Maximize2 size={16} />
                   </span>
                 </div>
-                {(item.title || item.description) && (
+                {item.description && (
                   <div className="gallery-card-body">
-                    {item.title && <span className="gallery-card-title">{item.title}</span>}
-                    {item.description && (
-                      <span className="gallery-card-desc">{item.description}</span>
-                    )}
+                    <p className="gallery-card-desc">{item.description}</p>
                   </div>
                 )}
               </button>
@@ -193,7 +200,7 @@ const Pictorials = () => {
             }}
             aria-label="Close"
           >
-            <X size={20} />
+            <X size={22} />
           </button>
 
           {items.length > 1 && (
@@ -207,7 +214,7 @@ const Pictorials = () => {
                 }}
                 aria-label="Previous"
               >
-                <ChevronLeft size={24} />
+                <ChevronLeft size={26} />
               </button>
               <button
                 type="button"
@@ -218,7 +225,7 @@ const Pictorials = () => {
                 }}
                 aria-label="Next"
               >
-                <ChevronRight size={24} />
+                <ChevronRight size={26} />
               </button>
             </>
           )}
@@ -226,17 +233,12 @@ const Pictorials = () => {
           <div className="gallery-lightbox-body" onClick={(e) => e.stopPropagation()}>
             <img
               src={activeLightboxImage}
-              alt={activeLightbox.title || "Pictorial"}
+              alt={activeLightbox.description || "Pictorial"}
               className="gallery-lightbox-image"
             />
-            {(activeLightbox.title || activeLightbox.description) && (
+            {activeLightbox.description && (
               <div className="gallery-lightbox-caption">
-                {activeLightbox.title && (
-                  <div className="gallery-lightbox-title">{activeLightbox.title}</div>
-                )}
-                {activeLightbox.description && (
-                  <div className="gallery-lightbox-desc">{activeLightbox.description}</div>
-                )}
+                <div className="gallery-lightbox-desc">{activeLightbox.description}</div>
               </div>
             )}
           </div>
