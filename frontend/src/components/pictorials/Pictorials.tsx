@@ -170,7 +170,7 @@ const Pictorials = () => {
               >
                 <div className="gallery-card-thumb">
                   {image ? (
-                    <img src={image} alt={item.description || "Pictorial"} loading="lazy" />
+                    <img src={image} alt={item.title || item.description || "Pictorial"} loading="lazy" />
                   ) : (
                     <ImagePlaceholder size={38} />
                   )}
@@ -178,11 +178,14 @@ const Pictorials = () => {
                     <Maximize2 size={16} />
                   </span>
                 </div>
-                {item.description && (
-                  <div className="gallery-card-body">
+                <div className="gallery-card-body">
+                  {item.title && (
+                    <span className="gallery-card-title">{item.title}</span>
+                  )}
+                  {item.description && (
                     <p className="gallery-card-desc">{item.description}</p>
-                  </div>
-                )}
+                  )}
+                </div>
               </button>
             );
           })}
@@ -233,12 +236,17 @@ const Pictorials = () => {
           <div className="gallery-lightbox-body" onClick={(e) => e.stopPropagation()}>
             <img
               src={activeLightboxImage}
-              alt={activeLightbox.description || "Pictorial"}
+              alt={activeLightbox.title || activeLightbox.description || "Pictorial"}
               className="gallery-lightbox-image"
             />
-            {activeLightbox.description && (
+            {(activeLightbox.title || activeLightbox.description) && (
               <div className="gallery-lightbox-caption">
-                <div className="gallery-lightbox-desc">{activeLightbox.description}</div>
+                {activeLightbox.title && (
+                  <div className="gallery-lightbox-title">{activeLightbox.title}</div>
+                )}
+                {activeLightbox.description && (
+                  <div className="gallery-lightbox-desc">{activeLightbox.description}</div>
+                )}
               </div>
             )}
           </div>
