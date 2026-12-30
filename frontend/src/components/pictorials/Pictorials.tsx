@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Loader2,
@@ -8,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  ArrowLeft,
 } from "lucide-react";
 import {
   listAllPictorials,
@@ -28,6 +30,7 @@ const extractMessage = (err: any, fallback: string) => {
 };
 
 const Pictorials = () => {
+  const navigate = useNavigate();
   const [items, setItems] = useState<Pictorial[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<"all" | PictorialCategory>("all");
@@ -107,90 +110,114 @@ const Pictorials = () => {
     ? activeLightbox.imageCloudinaryUrl || activeLightbox.imageUrl || ""
     : "";
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/");
+    }
+  };
+
   return (
     <section className="gallery-page" id="gallery">
-      <div className="gallery-header">
-        <div className="gallery-header-text">
-          <span className="gallery-kicker">Gallery</span>
-          <h2 className="gallery-title">Pictorials</h2>
-          <p className="gallery-subtitle">
-            A visual journey through the moments that shaped me — from childhood
-            and school days to campus life, tech meetups, and the milestones
-            that brought me here today. Every photo is a chapter in the story.
-            Click any image to open it full screen.
-          </p>
-        </div>
-      </div>
-
-      <div className="gallery-tabs">
-        <button
-          type="button"
-          className={`gallery-tab ${activeCategory === "all" ? "gallery-tab-active" : ""}`}
-          onClick={() => setActiveCategory("all")}
-        >
-          All <span>{counts.tech + counts.other}</span>
-        </button>
-        {PICTORIAL_CATEGORIES.map((c) => (
+      <div className="gallery-top">
+        <div className="gallery-header">
+          <div className="gallery-header-text">
+            <h2 className="gallery-title">Pictorials</h2>
+            <p className="gallery-subtitle">
+              A visual journey through the moments that shaped me from childhood
+              and school days to campus life, tech meetups, and the milestones
+              that brought me here today. Every photo is a chapter in the story.
+              Click any image to open it full screen.
+            </p>
+          </div>
           <button
-            key={c.value}
             type="button"
-            className={`gallery-tab ${activeCategory === c.value ? "gallery-tab-active" : ""}`}
-            onClick={() => setActiveCategory(c.value)}
+            className="gallery-back"
+            onClick={handleBack}
+            aria-label="Go back"
+            title="Go back"
           >
-            {c.label} <span>{c.value === "TECH_FIELD" ? counts.tech : counts.other}</span>
+            <ArrowLeft size={18} />
           </button>
-        ))}
+        </div>
+
+        <div className="gallery-tabs">
+          <button
+            type="button"
+            className={`gallery-tab ${activeCategory === "all" ? "gallery-tab-active" : ""}`}
+            onClick={() => setActiveCategory("all")}
+          >
+            All <span>{counts.tech + counts.other}</span>
+          </button>
+          {PICTORIAL_CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              className={`gallery-tab ${activeCategory === c.value ? "gallery-tab-active" : ""}`}
+              onClick={() => setActiveCategory(c.value)}
+            >
+              {c.label} <span>{c.value === "TECH_FIELD" ? counts.tech : counts.other}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {loading ? (
-        <div className="gallery-loading">
-          <Loader2 size={22} className="gallery-spin" />
-          <span>Loading gallery...</span>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="gallery-empty">
-          <ImageIcon size={26} className="gallery-empty-icon" />
-          <p>
-            {activeCategory === "all"
-              ? "No pictorials have been added yet. Check back soon."
-              : `No pictorials in ${categoryLabel(activeCategory as PictorialCategory)} yet.`}
-          </p>
-        </div>
-      ) : (
-        <div className="gallery-grid">
-          {items.map((item, idx) => {
-            const image = item.imageCloudinaryUrl || item.imageUrl || "";
-            return (
-              <button
-                type="button"
-                className="gallery-card"
-                key={item.id}
-                onClick={() => openLightbox(idx)}
-                title="Click to view full screen"
-              >
-                <div className="gallery-card-thumb">
-                  {image ? (
-                    <img src={image} alt={item.title || item.description || "Pictorial"} loading="lazy" />
-                  ) : (
-                    <ImagePlaceholder size={38} />
-                  )}
-                  <span className="gallery-expand" aria-hidden="true">
-                    <Maximize2 size={16} />
-                  </span>
-                </div>
-                <div className="gallery-card-body">
-                  {item.title && (
-                    <span className="gallery-card-title">{item.title}</span>
-                  )}
-                  {item.description && (
-                    <p className="gallery-card-desc">{item.description}</p>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="gallery-scroll">
+        {loading ? (
+          <div className="gallery-loading">
+            <Loader2 size={22} className="gallery-spin" />
+            <span>Loading gallery...</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="gallery-empty">
+            <ImageIcon size={26} className="gallery-empty-icon" />
+            <p>
+              {activeCategory === "all"
+                ? "No pictorials have been added yet. Check back soon."
+                : `No pictorials in ${categoryLabel(activeCategory as PictorialCategory)} yet.`}
+            </p>
+          </div>
+        ) : (
+          <div className="gallery-grid">
+            {items.map((item, idx) => {
+              const image = item.imageCloudinaryUrl || item.imageUrl || "";
+              return (
+                <button
+                  type="button"
+                  className="gallery-card"
+                  key={item.id}
+                  onClick={() => openLightbox(idx)}
+                  title="Click to view full screen"
+                >
+                  <div className="gallery-card-thumb">
+                    {image ? (
+                      <img
+                        src={image}
+                        alt={item.title || item.description || "Pictorial"}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <ImagePlaceholder size={38} />
+                    )}
+                    <span className="gallery-expand" aria-hidden="true">
+                      <Maximize2 size={16} />
+                    </span>
+                  </div>
+                  <div className="gallery-card-body">
+                    {item.title && (
+                      <span className="gallery-card-title">{item.title}</span>
+                    )}
+                    {item.description && (
+                      <p className="gallery-card-desc">{item.description}</p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {activeLightbox && activeLightboxImage && (
         <div className="gallery-lightbox" onClick={closeLightbox}>
