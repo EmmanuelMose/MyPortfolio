@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import ThemeToggle from "../theme-toggle/ThemeToggle";
 import "./Navbar.css";
@@ -6,22 +7,25 @@ import "./Navbar.css";
 type NavItem = {
   name: string;
   path: string;
+  type: "anchor" | "route";
 };
 
 const primaryNav: NavItem[] = [
-  { name: "Home", path: "#about" },
-  { name: "Projects", path: "#projects" },
-  { name: "Certifications", path: "#certifications" },
-  { name: "Experience", path: "#experience" },
-  { name: "Contact", path: "#contact" },
+  { name: "Home", path: "#about", type: "anchor" },
+  { name: "Projects", path: "#projects", type: "anchor" },
+  { name: "Certifications", path: "#certifications", type: "anchor" },
+  { name: "Experience", path: "#experience", type: "anchor" },
+  { name: "Contact", path: "#contact", type: "anchor" },
 ];
 
 const othersNav: NavItem[] = [
-  { name: "Community Moments", path: "#community-moments" },
-  { name: "Education", path: "#education" },
+  { name: "Community Moments", path: "#community-moments", type: "anchor" },
+  { name: "Education", path: "#education", type: "anchor" },
+  { name: "Gallery", path: "/gallery", type: "route" },
 ];
 
 const Navbar = () => {
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [othersOpenDesktop, setOthersOpenDesktop] = useState(false);
   const [othersOpenMobile, setOthersOpenMobile] = useState(false);
@@ -76,7 +80,7 @@ const Navbar = () => {
     hamburgerRef.current?.focus();
   };
 
-  const handleLinkClick = (
+  const handleAnchorClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     name: string,
     path: string
@@ -104,6 +108,21 @@ const Navbar = () => {
     }, 5000);
   };
 
+  const handleRouteClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    name: string,
+    path: string
+  ) => {
+    e.preventDefault();
+    closeMobile();
+    setOthersOpenDesktop(false);
+    setBannerText(`You are at the ${name} page`);
+    setTimeout(() => {
+      setBannerText(null);
+    }, 5000);
+    navigate(path);
+  };
+
   return (
     <>
       <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
@@ -111,7 +130,7 @@ const Navbar = () => {
           <a
             href="#about"
             className="navbar-brand"
-            onClick={(e) => handleLinkClick(e, "Home", "#about")}
+            onClick={(e) => handleAnchorClick(e, "Home", "#about")}
           >
             <span className="navbar-brand-emmanuel">EmmanuelGuru</span>
             <span className="navbar-brand-portfolio">Portfolio</span>
@@ -123,7 +142,7 @@ const Navbar = () => {
                 key={item.path}
                 href={item.path}
                 className="navbar-link"
-                onClick={(e) => handleLinkClick(e, item.name, item.path)}
+                onClick={(e) => handleAnchorClick(e, item.name, item.path)}
               >
                 {item.name}
               </a>
@@ -151,16 +170,27 @@ const Navbar = () => {
 
               {othersOpenDesktop && (
                 <div className="navbar-dropdown-menu">
-                  {othersNav.map((item) => (
-                    <a
-                      key={item.path}
-                      href={item.path}
-                      className="navbar-dropdown-item"
-                      onClick={(e) => handleLinkClick(e, item.name, item.path)}
-                    >
-                      {item.name}
-                    </a>
-                  ))}
+                  {othersNav.map((item) =>
+                    item.type === "route" ? (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className="navbar-dropdown-item"
+                        onClick={(e) => handleRouteClick(e, item.name, item.path)}
+                      >
+                        {item.name}
+                      </Link>
+                    ) : (
+                      <a
+                        key={item.path}
+                        href={item.path}
+                        className="navbar-dropdown-item"
+                        onClick={(e) => handleAnchorClick(e, item.name, item.path)}
+                      >
+                        {item.name}
+                      </a>
+                    )
+                  )}
                 </div>
               )}
             </div>
@@ -206,7 +236,7 @@ const Navbar = () => {
           <a
             href="#about"
             className="navbar-brand"
-            onClick={(e) => handleLinkClick(e, "Home", "#about")}
+            onClick={(e) => handleAnchorClick(e, "Home", "#about")}
           >
             <span className="navbar-brand-emmanuel">EmmanuelGuru</span>
             <span className="navbar-brand-portfolio">Portfolio</span>
@@ -229,7 +259,7 @@ const Navbar = () => {
             <a
               key={item.path}
               href={item.path}
-              onClick={(e) => handleLinkClick(e, item.name, item.path)}
+              onClick={(e) => handleAnchorClick(e, item.name, item.path)}
               className="navbar-mobile-link"
             >
               {item.name}
@@ -254,16 +284,27 @@ const Navbar = () => {
 
           {othersOpenMobile && (
             <div className="navbar-mobile-subnav">
-              {othersNav.map((item) => (
-                <a
-                  key={item.path}
-                  href={item.path}
-                  onClick={(e) => handleLinkClick(e, item.name, item.path)}
-                  className="navbar-mobile-sublink"
-                >
-                  {item.name}
-                </a>
-              ))}
+              {othersNav.map((item) =>
+                item.type === "route" ? (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={(e) => handleRouteClick(e, item.name, item.path)}
+                    className="navbar-mobile-sublink"
+                  >
+                    {item.name}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.path}
+                    href={item.path}
+                    onClick={(e) => handleAnchorClick(e, item.name, item.path)}
+                    className="navbar-mobile-sublink"
+                  >
+                    {item.name}
+                  </a>
+                )
+              )}
             </div>
           )}
         </nav>
