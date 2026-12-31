@@ -8,14 +8,9 @@ import {
   getMeService,
   verifyAccountService,
   verifySuperAdminTotpService,
-  sendSuperAdminEmailOtpService,
-  sendSuperAdminWhatsAppOtpService,
-  verifySuperAdminOtpService,
   generateSuperAdminTotpSecretService,
   verifySuperAdminTotpSetupService,
   loginSuperAdminWithTotpOnlyService,
-  sendOtpForTotpLoginService,
-  verifyOtpForTotpLoginService,
 } from "./auth.service.js";
 import { AuthRequest } from "../middleware/auth.middleware.js";
 import {
@@ -157,55 +152,6 @@ export const loginTotpOnlyController = async (req: Request, res: Response) => {
   }
 };
 
-export const sendOtpForTotpLoginController = async (req: Request, res: Response) => {
-  try {
-    const { tempToken, channel } = req.body;
-    if (!tempToken || !["email", "whatsapp"].includes(channel)) {
-      return res.status(400).json({
-        success: false,
-        message: "tempToken and channel (email|whatsapp) are required",
-      });
-    }
-    const data = await sendOtpForTotpLoginService(tempToken, channel, req.ip || "unknown");
-    return res.json({ success: true, ...data });
-  } catch (error: any) {
-    return res.status(400).json({ success: false, message: error.message || "Failed to send OTP" });
-  }
-};
-
-export const verifyOtpForTotpLoginController = async (req: Request, res: Response) => {
-  try {
-    const { tempToken, code, channel } = req.body;
-    if (!tempToken || !code || !["email", "whatsapp"].includes(channel)) {
-      return res.status(400).json({
-        success: false,
-        message: "tempToken, code, and channel are required",
-      });
-    }
-    if (isLocked("super_admin")) {
-      return res.status(429).json({
-        success: false,
-        message: "Too many failed attempts. Try again later.",
-      });
-    }
-    try {
-      const data = await verifyOtpForTotpLoginService(
-        tempToken,
-        code,
-        channel,
-        req.ip || "unknown"
-      );
-      clearFailedAttempts("super_admin");
-      return res.json({ success: true, ...data });
-    } catch (error: any) {
-      recordFailedAttempt("super_admin");
-      return res.status(400).json({ success: false, message: error.message || "Invalid OTP" });
-    }
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message || "Verification failed" });
-  }
-};
-
 export const verifyTotpController = async (req: Request, res: Response) => {
   try {
     const { tempToken, code } = req.body;
@@ -221,64 +167,6 @@ export const verifyTotpController = async (req: Request, res: Response) => {
     } catch (error: any) {
       const msg = error.message || "Verification failed";
       if (msg === "Invalid code") recordFailedAttempt("super_admin");
-      return res.status(400).json({ success: false, message: msg });
-    }
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message || "Verification failed" });
-  }
-};
-
-export const sendEmailOtpController = async (req: Request, res: Response) => {
-  try {
-    const { tempToken } = req.body;
-    if (!tempToken) {
-      return res.status(400).json({ success: false, message: "tempToken is required" });
-    }
-
-    const data = await sendSuperAdminEmailOtpService(tempToken, req.ip || "unknown");
-    return res.json({ success: true, ...data });
-  } catch (error: any) {
-    return res.status(400).json({ success: false, message: error.message || "Failed to send OTP" });
-  }
-};
-
-export const sendWhatsAppOtpController = async (req: Request, res: Response) => {
-  try {
-    const { tempToken } = req.body;
-    if (!tempToken) {
-      return res.status(400).json({ success: false, message: "tempToken is required" });
-    }
-
-    const data = await sendSuperAdminWhatsAppOtpService(tempToken, req.ip || "unknown");
-    return res.json({ success: true, ...data });
-  } catch (error: any) {
-    return res.status(400).json({ success: false, message: error.message || "Failed to send OTP" });
-  }
-};
-
-export const verifyOtpController = async (req: Request, res: Response) => {
-  try {
-    const { tempToken, code, channel } = req.body;
-
-    if (!tempToken || !code || !["email", "whatsapp"].includes(channel)) {
-      return res.status(400).json({
-        success: false,
-        message: "tempToken, code, and channel are required",
-      });
-    }
-
-    try {
-      const data = await verifySuperAdminOtpService(
-        tempToken,
-        code,
-        channel,
-        req.ip || "unknown"
-      );
-      clearFailedAttempts("super_admin");
-      return res.json({ success: true, ...data });
-    } catch (error: any) {
-      const msg = error.message || "Verification failed";
-      if (msg === "Invalid or expired OTP") recordFailedAttempt("super_admin");
       return res.status(400).json({ success: false, message: msg });
     }
   } catch (error: any) {

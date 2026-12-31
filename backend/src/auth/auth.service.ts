@@ -96,16 +96,6 @@ const codeBox = (code: string) => `
   </div>
 `;
 
-const otpCodeBox = (code: string, label: string) => `
-  <div style="background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border:2px dashed #10b981;border-radius:16px;padding:32px 24px;text-align:center;margin:28px 0;box-shadow:0 4px 20px rgba(16,185,129,0.15);">
-    <div style="display:inline-block;padding:5px 14px;background:#ffffff;border-radius:999px;margin-bottom:16px;">
-      <span style="color:#047857;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">${label}</span>
-    </div>
-    <div style="font-size:44px;letter-spacing:14px;font-weight:800;color:#047857;font-family:'Courier New',monospace;margin:0;text-indent:14px;">${code}</div>
-    <p style="margin:16px 0 0;color:#065f46;font-size:12px;font-weight:500;">This code expires in <strong style="color:#047857;">5 minutes</strong></p>
-  </div>
-`;
-
 const actionButton = (href: string, label: string) => `
   <div style="text-align:center;margin:32px 0;">
     <a href="${href}" style="display:inline-block;padding:15px 40px;background:linear-gradient(135deg,#0f9d58 0%,#42e642 100%);color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;border-radius:12px;box-shadow:0 6px 20px rgba(15,157,88,0.35);letter-spacing:0.3px;">${label}</a>
@@ -189,6 +179,29 @@ const superAdminUserObject = (email: string) => ({
   canApproveDownloads: true,
   isActive: true,
 });
+
+const verifyBackupCode = async (rawCode: string): Promise<boolean> => {
+  const backupCodes = getBackupCodes();
+  const normalized = String(rawCode).trim().toUpperCase();
+  if (!backupCodes.includes(normalized)) return false;
+  const { usedBackupCodes } = await import("../utils/securityState.js");
+  if (usedBackupCodes.has(normalized)) return false;
+  usedBackupCodes.add(normalized);
+  return true;
+};
+
+const verifyTotpOrBackup = async (
+  code: string
+): Promise<{ ok: boolean; usedBackup: boolean }> => {
+  authenticator.options = { window: 1 };
+  if (process.env.SUPER_ADMIN_TOTP_SECRET) {
+    const valid = authenticator.check(String(code), process.env.SUPER_ADMIN_TOTP_SECRET);
+    if (valid) return { ok: true, usedBackup: false };
+  }
+  const backupOk = await verifyBackupCode(code);
+  if (backupOk) return { ok: true, usedBackup: true };
+  return { ok: false, usedBackup: false };
+};
 
 export const registerService = async (data: {
   email: string;
@@ -361,26 +374,27 @@ export const verifyAccountService = async (email: string, code: string) => {
 
 export const loginService = async (email: string, password: string, ipAddress: string) => {
   const normalizedEmail = email.trim().toLowerCase();
+  const envEmail = (process.env.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  const envPassword = process.env.SUPER_ADMIN_PASSWORD || "";
 
-  if (
-    process.env.SUPER_ADMIN_EMAIL &&
-    process.env.SUPER_ADMIN_PASSWORD &&
-    isSuperAdminEmail(normalizedEmail) &&
-    password === process.env.SUPER_ADMIN_PASSWORD
-  ) {
+  if (envEmail && envPassword && normalizedEmail === envEmail) {
+    if (password !== envPassword) {
+      throw new Error("Invalid credentials");
+    }
+
     if (process.env.SUPER_ADMIN_TOTP_ENABLED === "true") {
       await logActivity(
         "super_admin",
         normalizedEmail,
         "LOGIN_PENDING_TOTP",
-        "Super Admin password accepted, awaiting TOTP/OTP",
+        "Super Admin password accepted, awaiting authenticator or recovery code",
         ipAddress
       );
       return {
         requiresTotp: true,
         tempToken: issuePendingSuperAdminToken(normalizedEmail),
-        message: "Enter your authenticator code or use a backup method",
-        methods: ["totp", "recovery", "email", "whatsapp"],
+        message: "Enter your authenticator code or a recovery code",
+        methods: ["totp", "recovery"],
       };
     }
 
@@ -450,158 +464,32 @@ export const loginSuperAdminWithTotpOnlyService = async (code: string, ipAddress
   if (process.env.SUPER_ADMIN_TOTP_ENABLED !== "true") {
     throw new Error("Authenticator-only login is not enabled.");
   }
-
   if (!process.env.SUPER_ADMIN_EMAIL) {
     throw new Error("Super admin not configured.");
   }
 
-  authenticator.options = { window: 1 };
-
-  let verified = false;
-  let usedBackup = false;
-
-  if (process.env.SUPER_ADMIN_TOTP_SECRET) {
-    const valid = authenticator.check(String(code), process.env.SUPER_ADMIN_TOTP_SECRET);
-    if (valid) verified = true;
-  }
-
-  if (!verified) {
-    const backupCodes = getBackupCodes();
-    const normalized = String(code).trim().toUpperCase();
-    if (backupCodes.includes(normalized)) {
-      const { usedBackupCodes } = await import("../utils/securityState.js");
-      if (!usedBackupCodes.has(normalized)) {
-        usedBackupCodes.add(normalized);
-        verified = true;
-        usedBackup = true;
-      }
-    }
-  }
-
-  if (!verified) {
+  const result = await verifyTotpOrBackup(code);
+  if (!result.ok) {
     throw new Error("Invalid code");
   }
+
+  const token = issueFullSuperAdminToken(process.env.SUPER_ADMIN_EMAIL);
 
   await logActivity(
     "super_admin",
     process.env.SUPER_ADMIN_EMAIL,
-    usedBackup ? "BACKUP_CODE_STEP1" : "TOTP_STEP1",
-    usedBackup
-      ? "Backup code verified, awaiting OTP"
-      : "Authenticator code verified, awaiting OTP",
+    result.usedBackup ? "BACKUP_CODE_LOGIN" : "TOTP_LOGIN",
+    result.usedBackup
+      ? "Recovery code used to sign in"
+      : "Authenticator code used to sign in",
     ipAddress
   );
 
   return {
-    requiresOtp: true,
-    tempToken: issuePendingSuperAdminToken(process.env.SUPER_ADMIN_EMAIL),
-    message: "Code verified. Choose a channel to receive your one-time code.",
-    methods: ["email", "whatsapp"],
-    usedBackup,
+    token,
+    user: superAdminUserObject(process.env.SUPER_ADMIN_EMAIL),
+    usedBackup: result.usedBackup,
   };
-};
-
-export const sendOtpForTotpLoginService = async (
-  tempToken: string,
-  channel: "email" | "whatsapp",
-  ipAddress: string
-) => {
-  let decoded: any;
-  try {
-    decoded = jwt.verify(tempToken, JWT_SECRET);
-  } catch {
-    throw new Error("Session expired");
-  }
-
-  if (decoded.purpose !== "totp_pending" || !isSuperAdminEmail(decoded.email)) {
-    throw new Error("Invalid session");
-  }
-
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expires = Date.now() + 5 * 60 * 1000;
-
-  const { emailOtpStore, whatsappOtpStore } = await import("../utils/securityState.js");
-
-  if (channel === "email") {
-    emailOtpStore.set(decoded.email, { code, expires });
-    const html = emailShell(
-      "Super Admin Login OTP",
-      "Second step of two-factor authentication",
-      `
-        <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-        <p style="margin:0 0 16px;color:#475569;">Your authenticator code was accepted. Enter the code below to finish signing in.</p>
-        ${otpCodeBox(code, "Login OTP")}
-        ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Security notice:</strong> Never share this code with anyone. If you didn't attempt to sign in, secure your account immediately.</p>`, "#f59e0b")}
-        <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">After entering this code, you will be signed in and redirected to the admin dashboard.</p>
-      `
-    );
-    await sendEmail(
-      decoded.email,
-      "Super Admin Login OTP — Portfolio",
-      `Your login OTP is: ${code}`,
-      html
-    );
-  } else {
-    if (!process.env.SUPER_ADMIN_PHONE_NUMBER) {
-      throw new Error("Super admin phone not configured");
-    }
-    const { sendWhatsAppOtp } = await import("../utils/whatsapp.js");
-    whatsappOtpStore.set(decoded.email, { code, expires });
-    await sendWhatsAppOtp(process.env.SUPER_ADMIN_PHONE_NUMBER, code);
-  }
-
-  await logActivity(
-    "super_admin",
-    decoded.email,
-    `${channel.toUpperCase()}_OTP_SENT_STEP2`,
-    `Super Admin ${channel} OTP generated for second step`,
-    ipAddress
-  );
-
-  return {
-    message: channel === "email" ? "OTP sent to email" : "OTP sent via WhatsApp",
-    tempToken,
-  };
-};
-
-export const verifyOtpForTotpLoginService = async (
-  tempToken: string,
-  code: string,
-  channel: "email" | "whatsapp",
-  ipAddress: string
-) => {
-  let decoded: any;
-  try {
-    decoded = jwt.verify(tempToken, JWT_SECRET);
-  } catch {
-    throw new Error("Session expired");
-  }
-
-  if (decoded.purpose !== "totp_pending" || !isSuperAdminEmail(decoded.email)) {
-    throw new Error("Invalid session");
-  }
-
-  const { emailOtpStore, whatsappOtpStore } = await import("../utils/securityState.js");
-  const store = channel === "email" ? emailOtpStore : whatsappOtpStore;
-  const record = store.get(decoded.email);
-
-  if (!record || record.code !== String(code) || Date.now() > record.expires) {
-    throw new Error("Invalid or expired OTP");
-  }
-
-  store.delete(decoded.email);
-
-  const token = issueFullSuperAdminToken(decoded.email);
-
-  await logActivity(
-    "super_admin",
-    decoded.email,
-    `${channel.toUpperCase()}_OTP_SUCCESS_STEP2`,
-    `${channel} OTP verified for TOTP-only login`,
-    ipAddress
-  );
-
-  return { token, user: superAdminUserObject(decoded.email) };
 };
 
 export const verifySuperAdminTotpService = async (
@@ -620,162 +508,31 @@ export const verifySuperAdminTotpService = async (
     throw new Error("Invalid session");
   }
 
-  authenticator.options = { window: 1 };
-
-  if (process.env.SUPER_ADMIN_TOTP_SECRET) {
-    const valid = authenticator.check(String(code), process.env.SUPER_ADMIN_TOTP_SECRET);
-    if (valid) {
-      const token = issueFullSuperAdminToken(decoded.email);
-      await logActivity("super_admin", decoded.email, "TOTP_SUCCESS", "TOTP verified", ipAddress);
-      return { token, user: superAdminUserObject(decoded.email) };
-    }
+  const result = await verifyTotpOrBackup(code);
+  if (!result.ok) {
+    throw new Error("Invalid code");
   }
-
-  const backupCodes = getBackupCodes();
-  const normalized = String(code).trim().toUpperCase();
-  if (backupCodes.includes(normalized)) {
-    const { usedBackupCodes } = await import("../utils/securityState.js");
-    if (!usedBackupCodes.has(normalized)) {
-      usedBackupCodes.add(normalized);
-      const token = issueFullSuperAdminToken(decoded.email);
-      await logActivity(
-        "super_admin",
-        decoded.email,
-        "BACKUP_CODE_USED",
-        "Backup code used to complete login",
-        ipAddress
-      );
-      return {
-        token,
-        user: superAdminUserObject(decoded.email),
-        usedBackup: true,
-        message: "Backup code used. Please reset TOTP and regenerate backup codes.",
-      };
-    }
-  }
-
-  throw new Error("Invalid code");
-};
-
-export const sendSuperAdminEmailOtpService = async (tempToken: string, ipAddress: string) => {
-  let decoded: any;
-  try {
-    decoded = jwt.verify(tempToken, JWT_SECRET);
-  } catch {
-    throw new Error("Session expired");
-  }
-
-  if (decoded.purpose !== "totp_pending" || !isSuperAdminEmail(decoded.email)) {
-    throw new Error("Invalid session");
-  }
-
-  const { emailOtpStore } = await import("../utils/securityState.js");
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  emailOtpStore.set(decoded.email, { code, expires: Date.now() + 5 * 60 * 1000 });
-
-  const html = emailShell(
-    "Super Admin Login OTP",
-    "Two-factor authentication",
-    `
-      <p style="margin:0 0 18px;">Hello <strong style="color:#0f9d58;">${superAdminName()}</strong>,</p>
-      <p style="margin:0 0 16px;color:#475569;">Use the code below to complete your login. This code is valid for 5 minutes.</p>
-      ${otpCodeBox(code, "Login OTP")}
-      ${infoCard(`<p style="margin:0;color:#92400e;font-size:13px;line-height:1.65;"><strong>Security notice:</strong> Never share this code with anyone. If you did not request this code, secure your account immediately.</p>`, "#f59e0b")}
-      <p style="margin:22px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">This code can only be used once and will expire automatically.</p>
-    `
-  );
-
-  await sendEmail(
-    decoded.email,
-    "Super Admin Login OTP — Portfolio",
-    `Your login OTP is: ${code}`,
-    html
-  );
-
-  await logActivity(
-    "super_admin",
-    decoded.email,
-    "EMAIL_OTP_SENT",
-    "Super Admin email OTP generated",
-    ipAddress
-  );
-
-  return { message: "OTP sent to email" };
-};
-
-export const sendSuperAdminWhatsAppOtpService = async (tempToken: string, ipAddress: string) => {
-  let decoded: any;
-  try {
-    decoded = jwt.verify(tempToken, JWT_SECRET);
-  } catch {
-    throw new Error("Session expired");
-  }
-
-  if (decoded.purpose !== "totp_pending" || !isSuperAdminEmail(decoded.email)) {
-    throw new Error("Invalid session");
-  }
-
-  if (!process.env.SUPER_ADMIN_PHONE_NUMBER) {
-    throw new Error("Super admin phone not configured");
-  }
-
-  const { sendWhatsAppOtp } = await import("../utils/whatsapp.js");
-  const { whatsappOtpStore } = await import("../utils/securityState.js");
-
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  whatsappOtpStore.set(decoded.email, { code, expires: Date.now() + 5 * 60 * 1000 });
-
-  await sendWhatsAppOtp(process.env.SUPER_ADMIN_PHONE_NUMBER, code);
-
-  await logActivity(
-    "super_admin",
-    decoded.email,
-    "WHATSAPP_OTP_SENT",
-    "Super Admin WhatsApp OTP generated",
-    ipAddress
-  );
-
-  return { message: "OTP sent via WhatsApp" };
-};
-
-export const verifySuperAdminOtpService = async (
-  tempToken: string,
-  code: string,
-  channel: "email" | "whatsapp",
-  ipAddress: string
-) => {
-  let decoded: any;
-  try {
-    decoded = jwt.verify(tempToken, JWT_SECRET);
-  } catch {
-    throw new Error("Session expired");
-  }
-
-  if (decoded.purpose !== "totp_pending" || !isSuperAdminEmail(decoded.email)) {
-    throw new Error("Invalid session");
-  }
-
-  const { emailOtpStore, whatsappOtpStore } = await import("../utils/securityState.js");
-  const store = channel === "email" ? emailOtpStore : whatsappOtpStore;
-  const record = store.get(decoded.email);
-
-  if (!record || record.code !== String(code) || Date.now() > record.expires) {
-    throw new Error("Invalid or expired OTP");
-  }
-
-  store.delete(decoded.email);
 
   const token = issueFullSuperAdminToken(decoded.email);
 
   await logActivity(
     "super_admin",
     decoded.email,
-    `${channel.toUpperCase()}_OTP_SUCCESS`,
-    `${channel} OTP verified`,
+    result.usedBackup ? "BACKUP_CODE_USED" : "TOTP_SUCCESS",
+    result.usedBackup
+      ? "Recovery code used to complete login"
+      : "Authenticator code verified",
     ipAddress
   );
 
-  return { token, user: superAdminUserObject(decoded.email) };
+  return {
+    token,
+    user: superAdminUserObject(decoded.email),
+    usedBackup: result.usedBackup,
+    ...(result.usedBackup
+      ? { message: "Recovery code used. Please reset TOTP and regenerate recovery codes." }
+      : {}),
+  };
 };
 
 export const generateSuperAdminTotpSecretService = async () => {
@@ -873,11 +630,6 @@ export const verifyResetCodeService = async (email: string, code: string) => {
     throw new Error("Reset code has expired. Please request a new one.");
   }
 
-  await db
-    .update(registeredAdmins)
-    .set({ isCodeVerified: true })
-    .where(eq(registeredAdmins.id, admin.id));
-
   return true;
 };
 
@@ -894,13 +646,23 @@ export const resetPasswordService = async (email: string, newPassword: string) =
     where: eq(registeredAdmins.email, normalizedEmail),
   });
   if (!admin) throw new Error("Admin not found");
-  if (!admin.isCodeVerified) throw new Error("You must verify your reset code before changing your password.");
+
+  if (!admin.resetCode || !admin.resetCodeExpiresAt) {
+    throw new Error("You must verify your reset code before changing your password.");
+  }
+  if (new Date() > admin.resetCodeExpiresAt) {
+    throw new Error("Reset code has expired. Please request a new one.");
+  }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
 
   await db
     .update(registeredAdmins)
-    .set({ passwordHash, resetCode: null, resetCodeExpiresAt: null })
+    .set({
+      passwordHash,
+      resetCode: null,
+      resetCodeExpiresAt: null,
+    })
     .where(eq(registeredAdmins.id, admin.id));
 
   const html = emailShell(
