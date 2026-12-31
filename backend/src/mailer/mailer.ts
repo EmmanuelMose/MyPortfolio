@@ -31,7 +31,7 @@ const createTransporter = (): Transporter => {
 
   return nodemailer.createTransport({
     host: "smtp.gmail.com",
-    port: 565,
+    port: 465,
     secure: true,
     auth: {
       user,
