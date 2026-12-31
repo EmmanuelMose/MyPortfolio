@@ -1,6 +1,6 @@
-
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
+import sgMail from "@sendgrid/mail";
 
 export type SendEmailOptions = {
   inReplyTo?: string;
@@ -53,11 +53,8 @@ export const testEmailConnection = async (): Promise<boolean> => {
     }
 
     transporter = createTransporter();
-
     await transporter.verify();
-
     console.log("SMTP connection verified successfully.");
-
     return true;
   } catch (error: any) {
     console.error("SMTP connection verification failed:", {
@@ -66,11 +63,82 @@ export const testEmailConnection = async (): Promise<boolean> => {
       command: error.command,
       response: error.response,
     });
-
     return false;
   } finally {
     transporter?.close();
   }
+};
+
+const sendViaSendGrid = async (
+  email: string,
+  subject: string,
+  message: string,
+  html?: string,
+  options?: SendEmailOptions
+): Promise<SendEmailResult> => {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const fromEmail =
+    process.env.SENDGRID_FROM_EMAIL ||
+    process.env.EMAIL_USER ||
+    "noreply@portfolio.local";
+  const fromName =
+    process.env.SENDGRID_FROM_NAME || "Emmanuel Guru Portfolio";
+
+  if (!apiKey) {
+    throw new Error("SENDGRID_API_KEY is missing.");
+  }
+
+  sgMail.setApiKey(apiKey);
+
+  const messageId = generateMessageId();
+
+  const headers: Record<string, string> = {
+    "Message-ID": `<${messageId}>`,
+  };
+
+  if (options?.inReplyTo) {
+    headers["In-Reply-To"] = options.inReplyTo;
+  }
+
+  if (options?.references) {
+    headers["References"] = options.references;
+  }
+
+  const payload: any = {
+    to: email,
+    from: {
+      email: fromEmail,
+      name: fromName,
+    },
+    subject,
+    text: message,
+    html: html || message,
+    headers,
+  };
+
+  if (options?.replyTo) {
+    payload.replyTo = {
+      email: options.replyTo,
+      name: fromName,
+    };
+  }
+
+  const [response] = await sgMail.send(payload);
+
+  const sgMessageId = response?.headers?.["x-message-id"];
+
+  console.log("Email sent via SendGrid:", {
+    recipient: email,
+    subject,
+    messageId,
+    sgMessageId,
+    accepted: [email],
+  });
+
+  return {
+    messageId: `<${messageId}>`,
+    accepted: [email],
+  };
 };
 
 export const sendEmail = async (
@@ -140,7 +208,15 @@ export const sendEmail = async (
       responseCode: error.responseCode,
     });
 
-    throw new Error(`Failed to send email: ${error.message}`);
+    try {
+      return await sendViaSendGrid(email, subject, message, html, options);
+    } catch (fallbackError: any) {
+      console.error("EMAIL FALLBACK ERROR (SendGrid):", {
+        message: fallbackError.message,
+      });
+
+      throw new Error(`Failed to send email: ${error.message}`);
+    }
   } finally {
     transporter?.close();
   }

@@ -25,6 +25,7 @@
   "type": "module",
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
+    "@sendgrid/mail": "^8.1.6",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
